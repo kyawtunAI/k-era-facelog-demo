@@ -224,7 +224,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 3 | Deploy test on Vercel | ✅ | Live: k-era-facelog.vercel.app (frontend), k-era-facelog-api-five.vercel.app (backend, sin1). Health ok via rewrite. First request after deploy 2.1 s, warm 0.3–0.6 s direct, ~1.0 s through the frontend rewrite (from Myanmar). Python bundle 279 MB, auto-optimized by Vercel. Pushes to main auto-deploy both projects. |
 | 4 | Face service | ✅ | 24 tests on NASA portraits (same 0.663, different 0.12–0.19). Real webcam: register range 0.28, frames 0.793 alike; scans 0.919 / 0.936 / 0.957 vs threshold 0.363. Face ~190–215 px at arm's length. Note: "turn right" barely moved (yaw +0.08), so the browser check must confirm each direction. |
 | 5 | Data layer, rules, sample data | 👀 | 41 unit tests pass. Live Supabase test (`try_db.py`): 15/15, nothing left behind. 12 sample people seeded with 106 events over 7 days (Mon–Fri, ~15% late, a few forgotten check-outs). |
-| 6 | Owner sign-in + roles | ⬜ | You: create owner user in Supabase |
+| 6 | Owner sign-in + roles | 👀 | Owner = Supabase Auth (ES256 JWKS check) + OWNER_EMAILS; demo viewer = 2 h token. Public sign-ups off. Live: demo session ok, demo delete 403, no token 401. You: test your owner sign-in |
 | 7 | API routes + security | ⬜ | |
 | 8 | Liveness video component | ⬜ | |
 | 9 | User view: Register | ⬜ | |
