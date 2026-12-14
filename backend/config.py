@@ -20,8 +20,10 @@ class Settings:
     supabase_url: str = os.getenv("SUPABASE_URL", "")
     supabase_service_role_key: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 
-    # Secrets (used from step 6)
-    admin_key: str = os.getenv("ADMIN_KEY", "")
+    # Owner sign-in and secrets (used from step 6)
+    owner_emails: list[str] = field(
+        default_factory=lambda: [e.lower() for e in _list(os.getenv("OWNER_EMAILS", ""))]
+    )
     cron_secret: str = os.getenv("CRON_SECRET", "")
     token_secret: str = os.getenv("TOKEN_SECRET", "")
 

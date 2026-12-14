@@ -220,7 +220,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 |---|---|---|---|
 | 0 | Plan | ✅ | Revised: owner + user views, AI assistant, no Google Sheet |
 | 1 | Repo + project setup | ✅ | github.com/kyawtunAI/k-era-facelog-demo (private), CI green |
-| 2 | Supabase projects + schema | ⬜ | You: create 2 Supabase projects |
+| 2 | Supabase projects + schema | 👀 | schema.sql tested on local Postgres + pgvector. You: create 2 projects, run it, run check_supabase.py |
 | 3 | Deploy test on Vercel | ⬜ | You: Vercel import or authorize Vercel tools |
 | 4 | Face service | ⬜ | |
 | 5 | Data layer, rules, sample data | ⬜ | |
