@@ -20,7 +20,9 @@ from config import settings
 BUCKET = "faces"
 SIGNED_URL_SECONDS = 3600
 
-EMPLOYEE_FIELDS = "id, full_name, department, position, phone, is_sample, photo_path, created_at"
+EMPLOYEE_FIELDS = (
+    "id, full_name, department, position, phone, is_sample, photo_path, created_at, expires_at"
+)
 
 
 class DbError(Exception):

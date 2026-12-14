@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 import auth
 import main
+import routes_owner
 from attendance import now_utc
 
 client = TestClient(main.app)
@@ -36,7 +37,7 @@ def test_settings(monkeypatch):
 
     monkeypatch.setattr(auth, "jwks_client", lambda: FakeJWKS())
     # rate limiting talks to the database; not under test here
-    monkeypatch.setattr(main, "rate_limit", lambda *a, **k: None)
+    monkeypatch.setattr(routes_owner, "rate_limit", lambda *a, **k: None)
     return key
 
 
@@ -141,7 +142,7 @@ def test_demo_viewer_cannot_delete():
 
 
 def test_owner_delete_unknown_employee_is_404(test_settings, monkeypatch):
-    monkeypatch.setattr(main.db, "delete_employee", lambda _id: False)
+    monkeypatch.setattr(routes_owner.db, "get_employee", lambda _id: None)
     token = supabase_token(test_settings, OWNER)
     res = client.delete(f"/api/owner/employees/{uuid.uuid4()}", headers=bearer(token))
     assert res.status_code == 404
@@ -149,7 +150,10 @@ def test_owner_delete_unknown_employee_is_404(test_settings, monkeypatch):
 
 def test_owner_can_delete(test_settings, monkeypatch):
     deleted = []
-    monkeypatch.setattr(main.db, "delete_employee", lambda _id: deleted.append(_id) or True)
+    monkeypatch.setattr(
+        routes_owner.db, "get_employee", lambda _id: {"id": _id, "is_sample": False}
+    )
+    monkeypatch.setattr(routes_owner.db, "delete_employee", lambda _id: deleted.append(_id) or True)
     emp = str(uuid.uuid4())
     token = supabase_token(test_settings, OWNER)
     res = client.delete(f"/api/owner/employees/{emp}", headers=bearer(token))

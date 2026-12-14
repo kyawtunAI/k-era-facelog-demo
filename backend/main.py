@@ -1,18 +1,18 @@
 """K-Era FaceLog demo API (FastAPI). Vercel uses `app` from this file as the entrypoint."""
 
-from typing import Annotated
-from uuid import UUID
-
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import db
-from auth import Viewer, issue_demo_token, require_owner, require_owner_view
+import routes_owner
+import routes_public
 from config import settings
 from face_service import models_ok
-from security import api_error, ip_key, rate_limit
+from security import MESSAGES
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 app = FastAPI(title="K-Era FaceLog Demo API", version=VERSION)
 
@@ -23,8 +23,32 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-OwnerView = Annotated[Viewer, Depends(require_owner_view)]
-Owner = Annotated[Viewer, Depends(require_owner)]
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Same error shape as everything else, without echoing the uploaded data back."""
+    first = exc.errors()[0] if exc.errors() else {}
+    field = str(first.get("loc", ["", "field"])[-1])
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": {
+                "reason": "invalid_field",
+                "message": f"Missing or invalid field: {field}.",
+                "field": field,
+            }
+        },
+    )
+
+
+@app.exception_handler(db.DbError)
+async def db_error(request: Request, exc: db.DbError) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": {"reason": exc.reason, "message": MESSAGES.get(exc.reason, "Database error.")}
+        },
+    )
 
 
 @app.get("/api/health")
@@ -39,27 +63,5 @@ def health() -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# Owner view: sign-in helpers
-# ---------------------------------------------------------------------------
-
-
-@app.post("/api/owner/demo-session")
-def demo_session(request: Request) -> dict:
-    """'Try owner view': a 2-hour read-only session, no account needed."""
-    rate_limit("demo_session", ip_key(request), 3600, 10)
-    token, expires = issue_demo_token()
-    return {"token": token, "role": "demo_viewer", "expires_at": expires.isoformat()}
-
-
-@app.get("/api/owner/me")
-def owner_me(viewer: OwnerView) -> dict:
-    return {"role": viewer.role, "email": viewer.email}
-
-
-@app.delete("/api/owner/employees/{employee_id}")
-def owner_delete_employee(employee_id: UUID, viewer: Owner) -> dict:
-    """Owner only: remove one employee (face data, info, attendance, thumbnail)."""
-    if not db.delete_employee(str(employee_id)):
-        raise api_error(404, "not_found", "No such employee.")
-    return {"deleted": True}
+app.include_router(routes_public.router)
+app.include_router(routes_owner.router)

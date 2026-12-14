@@ -155,11 +155,14 @@ Returns the closest **non-sample** employee (`id, full_name, department, positio
 
 ## 4. API contract
 
+Every error is `{"detail": {"reason", "message", ...}}`: `reason` is a stable code for the UI, `message` is friendly English. Limits per network (salted IP hash, never the raw IP): faces/check 30/h, register 5/h, scan and identify 10/min, demo sessions 10/h. Frames: max 1 MB each. Sample employees can't be deleted.
+
 ### Public (user view)
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/health` | – | `{ok, models, supabase, version}` |
-| POST | `/api/faces/check` | multipart `frames[]` (3–5) | `{ok}` or `{ok:false, reason, duplicate_of?}` |
+| GET | `/api/config` | – | `{departments, timezone, work_start, grace_minutes, retention_days}` |
+| POST | `/api/faces/check` | multipart `frames[]` (3–5) | `{ok:true}`, or error 422 `{reason}` / 409 `duplicate_face` + `duplicate_of` |
 | POST | `/api/register` | multipart `frames[]` + `full_name, department, position, phone, consent=true` | `{employee}` (public fields) |
 | POST | `/api/scan` | multipart `frames[]` (2–3) | `{matched:true, employee, event_type, status, time}` / `{matched:true, cooldown:true, last_time}` / `{matched:false, reason}` |
 | GET | `/api/attendance/today` | – | rows: `full_name, department, check_in, check_out, status, is_sample` (no photos, no phone) |
