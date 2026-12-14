@@ -1,0 +1,62 @@
+import Link from "next/link";
+
+import { BackendStatus } from "@/components/backend-status";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+const pages = [
+  {
+    href: "/register",
+    title: "Register",
+    description: "Liveness video (blink + head turn), then fill in your info.",
+    step: 8,
+  },
+  {
+    href: "/scan",
+    title: "Scan",
+    description: "Scan your face to check in or check out.",
+    step: 9,
+  },
+  {
+    href: "/dashboard",
+    title: "Dashboard",
+    description: "Today's attendance. Remove your face data any time.",
+    step: 10,
+  },
+];
+
+export default function Home() {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-16">
+      <header className="flex flex-col gap-3">
+        <p className="text-sm font-medium text-muted-foreground">Demo</p>
+        <h1 className="text-4xl font-semibold tracking-tight">K-Era FaceLog</h1>
+        <p className="text-lg text-muted-foreground">
+          Face-recognition attendance with a liveness check. Register once, scan to check in, and
+          see yourself on the dashboard.
+        </p>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {pages.map((p) => (
+          <Link key={p.href} href={p.href} className="group">
+            <Card className="h-full transition-colors group-hover:bg-muted/50">
+              <CardHeader>
+                <CardTitle>{p.title}</CardTitle>
+                <CardDescription>{p.description}</CardDescription>
+                <p className="pt-2 text-xs text-muted-foreground">Coming in step {p.step}</p>
+              </CardHeader>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      <footer className="mt-auto flex flex-col gap-2 text-sm text-muted-foreground">
+        <BackendStatus />
+        <p>
+          Demo data (face vector, thumbnail, info) is deleted automatically after 7 days. No video
+          is stored.
+        </p>
+      </footer>
+    </main>
+  );
+}

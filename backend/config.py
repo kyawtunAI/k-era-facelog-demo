@@ -1,0 +1,52 @@
+"""App settings, read from environment variables (and backend/.env when running locally)."""
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def _list(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+@dataclass(frozen=True)
+class Settings:
+    # Supabase (added in step 5)
+    supabase_url: str = os.getenv("SUPABASE_URL", "")
+    supabase_service_role_key: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    # Secrets (used from step 6)
+    admin_key: str = os.getenv("ADMIN_KEY", "")
+    cron_secret: str = os.getenv("CRON_SECRET", "")
+    token_secret: str = os.getenv("TOKEN_SECRET", "")
+
+    # Attendance rules
+    timezone: str = os.getenv("TIMEZONE", "Asia/Yangon")
+    work_start: str = os.getenv("WORK_START", "09:00")
+    grace_minutes: int = int(os.getenv("GRACE_MINUTES", "10"))
+    scan_cooldown_seconds: int = int(os.getenv("SCAN_COOLDOWN_SECONDS", "60"))
+
+    # Face matching
+    match_threshold: float = float(os.getenv("MATCH_THRESHOLD", "0.363"))
+
+    # Public-demo limits
+    retention_days: int = int(os.getenv("RETENTION_DAYS", "7"))
+    max_employees: int = int(os.getenv("MAX_EMPLOYEES", "200"))
+
+    allowed_origins: list[str] = field(
+        default_factory=lambda: _list(os.getenv("ALLOWED_ORIGINS", "http://localhost:3000"))
+    )
+
+    models_dir: Path = BASE_DIR / "models"
+
+    @property
+    def supabase_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_service_role_key)
+
+
+settings = Settings()
