@@ -222,7 +222,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 1 | Repo + project setup | ✅ | github.com/kyawtunAI/k-era-facelog-demo (private), CI green |
 | 2 | Supabase project + schema | ✅ | One project (`facelog-dev-demo`) for all environments; checker: all good |
 | 3 | Deploy test on Vercel | ✅ | Live: k-era-facelog.vercel.app (frontend), k-era-facelog-api-five.vercel.app (backend, sin1). Health ok via rewrite. First request after deploy 2.1 s, warm 0.3–0.6 s direct, ~1.0 s through the frontend rewrite (from Myanmar). Python bundle 279 MB, auto-optimized by Vercel. Pushes to main auto-deploy both projects. |
-| 4 | Face service | 👀 | 24 tests pass on public-domain NASA portraits: same person 0.663, different people 0.12–0.19 (threshold 0.363). You: run `scripts/try_face.py` on your webcam |
+| 4 | Face service | ✅ | 24 tests on NASA portraits (same 0.663, different 0.12–0.19). Real webcam: register range 0.28, frames 0.793 alike; scans 0.919 / 0.936 / 0.957 vs threshold 0.363. Face ~190–215 px at arm's length. Note: "turn right" barely moved (yaw +0.08), so the browser check must confirm each direction. |
 | 5 | Data layer, rules, sample data | ⬜ | |
 | 6 | Owner sign-in + roles | ⬜ | You: create owner user in Supabase |
 | 7 | API routes + security | ⬜ | |
