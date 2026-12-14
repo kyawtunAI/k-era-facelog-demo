@@ -5,3 +5,4 @@ numpy>=2.0
 opencv-python-headless>=4.10,<5
 supabase>=2.20
 tzdata>=2024.1
+pyjwt[crypto]>=2.9
