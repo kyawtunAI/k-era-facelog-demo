@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import db
 from config import settings
 from face_service import models_ok
 
@@ -21,10 +22,10 @@ app.add_middleware(
 @app.get("/api/health")
 def health() -> dict:
     models = models_ok()
+    supabase = db.ping()
     return {
-        "ok": models,
+        "ok": models and supabase,
         "models": models,
-        # Real Supabase ping is added in step 5.
-        "supabase": "configured" if settings.supabase_configured else "not_configured",
+        "supabase": supabase,
         "version": VERSION,
     }
