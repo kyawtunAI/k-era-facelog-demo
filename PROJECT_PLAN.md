@@ -50,7 +50,7 @@ Google Sheet sync, QR codes, MiniFASNet anti-spoof, multiple companies, admin ro
 | Backend | FastAPI (Python 3.13), OpenCV 4.x (pinned `<5`: the 5.x graph engine is new and the SFace threshold was validated on 4.x) |
 | Hosting | Vercel Hobby (free, non-commercial portfolio use): **2 Vercel projects** from the same repo (root dirs `frontend/` and `backend/`) |
 | Same-origin API | Next.js rewrites `/api/*` to the backend URL, so the browser only ever talks to the frontend domain |
-| Database | Supabase free tier, **2 projects**: `facelog-dev` (local + preview) and `facelog-prod` (production) |
+| Database | Supabase free tier, **1 project** (`facelog-dev-demo`) shared by local, preview and production. The free plan allows 2 projects per account and one is already used elsewhere. Acceptable for a one-developer demo: test data is wiped before launch, and schema changes are tested on a local Postgres first. To split later: create a second project, run `schema.sql`, change two Vercel env vars. |
 | Data access | **All data goes through the backend** with the service_role key. The browser only gets Supabase's public publishable key, used for owner sign-in. |
 | Owner sign-in | Supabase Auth email + password. You create the owner account; its email goes in `OWNER_EMAILS`. No public sign-up. |
 | Try owner view | Backend issues a signed 2-hour `demo_viewer` session: dashboard + AI, no deletes |
@@ -95,7 +95,7 @@ All tunable values live in environment variables (section 3).
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | frontend | public key, owner sign-in only (RLS blocks all table access) |
 
 - **Local:** `backend/.env`, `frontend/.env.local` (git-ignored; `.env.example` files committed).
-- **Vercel:** set per environment. Preview uses the dev Supabase project; Production uses the prod project.
+- **Vercel:** Preview and Production use the same Supabase project (see Decisions).
 
 ---
 
@@ -146,12 +146,12 @@ Each step: I build it → I tell you how to check it → **you check** → you s
 ### Step 1 · Repo + project setup ✅
 Backend (`/api/health` loads both models), models committed, Next.js frontend with `/api/*` rewrite, CI. Pushed and CI green.
 
-### Step 2 · Supabase projects + schema
+### Step 2 · Supabase project + schema
 **Build:** `supabase/schema.sql`: pgvector, `employees` (with `is_sample`), `attendance`, `rate_limits`, `daily_attendance` view, `match_face()` (skips samples), RLS on, private bucket `faces`. Safe to run twice.
 **You do:**
-1. supabase.com → create `facelog-dev` and `facelog-prod` (free, Singapore region).
-2. In each: SQL Editor → paste `schema.sql` → Run.
-3. Put the dev project's URL + service_role key into `backend/.env` yourself (not in chat).
+1. supabase.com → create one project (free, Singapore region).
+2. SQL Editor → paste `schema.sql` → Run.
+3. Put the project URL + secret key into `backend/.env` yourself (not in chat).
 
 **You check:** Table Editor shows the 3 tables; the `daily_attendance` view and `match_face` function exist; Storage shows private `faces`.
 
@@ -207,7 +207,7 @@ Backend (`/api/health` loads both models), models committed, Next.js frontend wi
 **You check:** the cleanup route with the secret removes expired test rows and refreshes samples; without the secret → 401; the privacy page reads clearly.
 
 ### Step 15 · Production launch + README
-**Build:** production env vars on `facelog-prod`; deploy `main`; full test on the live URL with 2–3 people on laptop + phone; measure scan time (target: under 3 s warm); final README (live link, screenshots/GIF, two views, how matching, liveness and the AI work, AI eval score, limits, privacy, how to run and deploy).
+**Build:** wipe test users from Supabase; check production env vars; deploy `main`; full test on the live URL with 2–3 people on laptop + phone; measure scan time (target: under 3 s warm); final README (live link, screenshots/GIF, two views, how matching, liveness and the AI work, AI eval score, limits, privacy, how to run and deploy).
 **You check:** the live URL works end to end from your phone in both views, and the README is good enough for a stranger to run it.
 
 ---
@@ -220,7 +220,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 |---|---|---|---|
 | 0 | Plan | ✅ | Revised: owner + user views, AI assistant, no Google Sheet |
 | 1 | Repo + project setup | ✅ | github.com/kyawtunAI/k-era-facelog-demo (private), CI green |
-| 2 | Supabase projects + schema | ✅ | Dev project (`facelog-dev-demo`) checked: all good. Prod project still to create (needed by step 3) |
+| 2 | Supabase project + schema | ✅ | One project (`facelog-dev-demo`) for all environments; checker: all good |
 | 3 | Deploy test on Vercel | ⬜ | You: Vercel import or authorize Vercel tools |
 | 4 | Face service | ⬜ | |
 | 5 | Data layer, rules, sample data | ⬜ | |
