@@ -178,7 +178,7 @@ Backend (`/api/health` loads both models), models committed, Next.js frontend wi
 **You check:** at `http://localhost:8000/docs`: register with 3 photos → scan → check-in → `/api/attendance/today` shows you without photo or phone → identify → delete → everything gone in Supabase.
 
 ### Step 8 · Liveness video component
-**Build:** `LivenessCapture.tsx` (self-hosted MediaPipe, blink + yaw detection, step state machine, timer, oval guide, frame capture at 640 px). Debug page `/liveness-test`.
+**Build:** `LivenessCapture.tsx` (self-hosted MediaPipe, blink + yaw detection, step state machine, timer, oval guide, frame capture at 640 px). **Camera picker** when there is more than one camera (laptops often list a virtual camera such as NVIDIA Broadcast or an infrared Windows Hello camera first); remember the choice. Debug page `/liveness-test`.
 **You check:** blink and head turns register live; the challenge completes and shows 3–5 frames; a photo on a phone screen can't pass the blink step. Also try it on your phone through a Vercel preview URL.
 
 ### Step 9 · User view: Register page

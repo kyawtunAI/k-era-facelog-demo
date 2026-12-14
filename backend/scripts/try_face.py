@@ -2,6 +2,7 @@
 
 Usage (from backend/):
   .venv\\Scripts\\python scripts\\try_face.py              webcam: register, then 3 test scans
+  .venv\\Scripts\\python scripts\\try_face.py --camera 1   use a specific camera
   .venv\\Scripts\\python scripts\\try_face.py a.jpg b.jpg  compare two photos
 
 Webcam mode has no preview window (the server build of OpenCV has no GUI). Sit about
@@ -15,6 +16,7 @@ import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -61,16 +63,58 @@ def explain(err: fs.FaceError) -> str:
     return f"{MESSAGES.get(err.reason, err.reason)} ({err.reason}: {err.detail})"
 
 
-def webcam() -> int:
-    OUT.mkdir(exist_ok=True)
-    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY)
+BACKEND = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
+
+
+def open_camera(index: int) -> cv2.VideoCapture | None:
+    cap = cv2.VideoCapture(index, BACKEND)
+    if not cap.isOpened():
+        return None
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-    if not cap.isOpened():
-        print("Could not open the webcam (is another app using it?).")
-        return 1
     for _ in range(15):  # let exposure settle
         cap.read()
+    return cap
+
+
+def camera_problem(cap: cv2.VideoCapture) -> str | None:
+    """Why this camera can't be used for faces, or None if it gives a live color picture."""
+    ok1, a = cap.read()
+    time.sleep(0.4)
+    ok2, b = cap.read()
+    if not (ok1 and ok2):
+        return "no picture"
+    if np.array_equal(a, b):
+        return "frozen picture (virtual camera, e.g. NVIDIA Broadcast or OBS?)"
+    if float(np.mean(np.abs(a[:, :, 0].astype(int) - a[:, :, 2].astype(int)))) < 2:
+        return "black-and-white picture (infrared camera?)"
+    return None
+
+
+def pick_camera(requested: int | None) -> tuple[cv2.VideoCapture, int] | None:
+    indexes = [requested] if requested is not None else list(range(5))
+    for i in indexes:
+        cap = open_camera(i)
+        if cap is None:
+            if requested is not None:
+                print(f"camera {i}: can't open")
+            continue
+        problem = camera_problem(cap)
+        if problem is None:
+            print(f"camera {i}: live color picture -> using it")
+            return cap, i
+        print(f"camera {i}: skipped, {problem}")
+        cap.release()
+    return None
+
+
+def webcam(requested: int | None) -> int:
+    OUT.mkdir(exist_ok=True)
+    picked = pick_camera(requested)
+    if picked is None:
+        print("No usable camera found. Close other apps using the camera, or try --camera N.")
+        return 1
+    cap, _ = picked
 
     print("=== REGISTER: 3 poses ===")
     frames = []
@@ -134,9 +178,12 @@ def compare(a: str, b: str) -> int:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) == 3:
-        sys.exit(compare(sys.argv[1], sys.argv[2]))
-    if len(sys.argv) == 1:
-        sys.exit(webcam())
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] != "--camera":
+        sys.exit(compare(args[0], args[1]))
+    if not args:
+        sys.exit(webcam(None))
+    if len(args) == 2 and args[0] == "--camera" and args[1].isdigit():
+        sys.exit(webcam(int(args[1])))
     print(__doc__)
     sys.exit(2)
