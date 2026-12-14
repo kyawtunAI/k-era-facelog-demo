@@ -225,7 +225,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 4 | Face service | ✅ | 24 tests on NASA portraits (same 0.663, different 0.12–0.19). Real webcam: register range 0.28, frames 0.793 alike; scans 0.919 / 0.936 / 0.957 vs threshold 0.363. Face ~190–215 px at arm's length. Note: "turn right" barely moved (yaw +0.08), so the browser check must confirm each direction. |
 | 5 | Data layer, rules, sample data | 👀 | 41 unit tests pass. Live Supabase test (`try_db.py`): 15/15, nothing left behind. 12 sample people seeded with 106 events over 7 days (Mon–Fri, ~15% late, a few forgotten check-outs). |
 | 6 | Owner sign-in + roles | ✅ | Owner sign-in tested by you (live). Demo viewer: 2 h token, delete 403. Public sign-ups off; only OWNER_EMAILS accounts are owners |
-| 7 | API routes + security | ⬜ | |
+| 7 | API routes + security | 👀 | All public, owner and cron routes. 88 unit tests (fake DB, real face models). Live check `try_api.py` vs real Supabase: 20/20 locally and on the deployed site, cleans up. Register limit (5/h per network) seen working |
 | 8 | Liveness video component | ⬜ | |
 | 9 | User view: Register | ⬜ | |
 | 10 | User view: Scan | ⬜ | |
