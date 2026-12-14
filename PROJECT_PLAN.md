@@ -189,7 +189,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 0 | Plan (this file) | ✅ | |
-| 1 | Repo + project setup | 👀 | Built and verified locally. Not yet committed or pushed (CI runs on first push). Models: YuNet 0.2 MB, SFace 38.7 MB |
+| 1 | Repo + project setup | 👀 | Pushed to github.com/kyawtunAI/k-era-facelog-demo (private), CI green. Models: YuNet 0.2 MB, SFace 38.7 MB |
 | 2 | Supabase projects + schema | ⬜ | You: create 2 Supabase projects |
 | 3 | Deploy spike | ⬜ | You: Vercel import or authorize Vercel tools |
 | 4 | Face service | ⬜ | |
@@ -205,5 +205,5 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 ---
 
 ## 8. Open questions
-1. **GitHub repo:** a new repo (e.g. `k-era-facelog-demo`), or inside your existing `K-Era-FaceLog` repo?
+1. ~~GitHub repo~~ → new private repo `kyawtunAI/k-era-facelog-demo`.
 2. **Departments list** for the form dropdown. Default: Engineering, Sales, Marketing, HR, Finance, Operations, Other.
