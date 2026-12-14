@@ -1,38 +1,67 @@
 # K-Era FaceLog — Demo Web App · Architecture
 
-System design: components, folder layout, data model, API and flows. The goal, decisions, deployment and build steps are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
+System design: views and permissions, components, folder layout, data model, API, flows and the AI assistant. The goal, decisions, deployment and build steps are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 ---
 
-## 1. System overview
+## 1. Two points of view
+
+The demo has **one company** and two views.
+
+| | **User view** (employees, public) | **Owner view** (sign-in required) |
+|---|---|---|
+| Who | Anyone visiting the site | The company owner, or a portfolio visitor via "Try owner view" |
+| Register face + info | ✅ | – |
+| Scan face (check in / out) | ✅ | – |
+| See today's attendance list | ✅ read-only: name, department, check-in/out time, status | ✅ full: + photo, position, history, charts |
+| Remove **own** face data | ✅ face-verified | – |
+| Remove **any** employee | ❌ | ✅ owner only (not the demo viewer) |
+| Edit anything | ❌ | ❌ (out of scope for the demo) |
+| Ask the AI assistant | ❌ | ✅ |
+
+### Owner roles
+| Role | How they get in | Can do |
+|---|---|---|
+| `owner` | Email + password via Supabase Auth. The account is created by you; its email is listed in `OWNER_EMAILS`. | Dashboard, AI assistant, remove any employee, wipe all |
+| `demo_viewer` | "Try owner view" button: no account, gets a signed 2-hour session | Dashboard, AI assistant (stricter rate limit). **No deletes.** |
+
+---
+
+## 2. System overview
 
 ```
-                         https://k-era-facelog.vercel.app
-┌──────────────────────────── Browser (Next.js on Vercel) ───────────────────────────┐
-│  /            home + privacy notice                                                │
-│  /register    liveness video → info form → done                                    │
-│  /scan        liveness video (short) → welcome / unknown                           │
-│  /dashboard   today's attendance · 🗑 Remove my data (face-verified)                │
-│  /privacy     what is stored, for how long, how to delete                          │
+                          https://k-era-facelog.vercel.app
+┌─────────────────────────── Browser (Next.js on Vercel) ────────────────────────────┐
+│  USER VIEW (public)                       OWNER VIEW (signed in)                   │
+│  /             home: Register · Scan ·    /owner/login   email+password or         │
+│                Attendance · Owner view                   "Try owner view"          │
+│  /register     liveness video → form      /owner         dashboard: stats, charts, │
+│  /scan         liveness video → result                   today list, history,      │
+│  /attendance   today's list (read-only)                  remove employee           │
+│                + 🗑 Remove my data         /owner/assistant  AI chat               │
+│  /privacy                                                                          │
 │                                                                                    │
 │  <LivenessCapture>  MediaPipe Face Landmarker (runs on the device, ~30 fps)        │
-│     blink: eyeBlink blendshapes · head turn: yaw angle · grabs 3–5 frames          │
-│     frames resized to 640 px JPEG (~60 KB each) before upload                      │
+│     blink: eyeBlink blendshapes · head turn: yaw angle · grabs 3–5 frames (640 px) │
 └──────────────┬─────────────────────────────────────────────────────────────────────┘
                │ same-origin /api/*  (Next.js rewrite)
                ▼
 ┌──────────────────────────── FastAPI on Vercel (Python) ────────────────────────────┐
 │  face_service.py   YuNet → 1 face/frame → align → SFace → 128-d vector             │
-│                    frame checks: not a still image, same person in all frames      │
 │  attendance.py     check-in / check-out / late / cooldown                          │
+│  auth.py           verifies Supabase JWT (owner) or signed demo session (viewer)   │
+│  assistant/        tool-calling loop + 6 read-only tools  ──► Groq (OpenRouter     │
+│                                                              as backup)            │
 │  db.py             Supabase client (service_role key, server only)                 │
-│  security.py       size limits, rate limits, admin key, cron secret                │
-│  /api/cron/cleanup daily: delete data older than 7 days (also keeps Supabase awake)│
+│  security.py       size limits, rate limits, cron secret                           │
+│  /api/cron/cleanup daily: expire real users after 7 days, refresh sample data      │
 └──────────────┬─────────────────────────────────────────────────────────────────────┘
                ▼
 ┌──────────────────────────────── Supabase ──────────────────────────────────────────┐
-│  Postgres + pgvector: employees, attendance, rate_limits, match_face()             │
-│  Storage: private bucket "faces" (one thumbnail per person, signed URLs only)      │
+│  Auth: owner email+password accounts                                               │
+│  Postgres + pgvector: employees, attendance, rate_limits, daily_attendance view,   │
+│                       match_face()                                                 │
+│  Storage: private bucket "faces" (one thumbnail per person, signed URLs, owner only)│
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -41,26 +70,35 @@ System design: components, folder layout, data model, API and flows. The goal, d
 k-era-facelog-demo/
 ├── PROJECT_PLAN.md            # goal, decisions, deployment, steps, progress
 ├── ARCHITECTURE.md            # this file
-├── README.md                  # written in the final step
 ├── .github/workflows/ci.yml   # lint + tests on every push / PR
 ├── supabase/
-│   └── schema.sql             # run once per Supabase project
+│   ├── schema.sql             # run once per Supabase project
+│   └── seed_sample.sql        # "Golden Lotus Trading" sample employees (optional)
 ├── backend/                   # Vercel project #1 (root dir = backend)
 │   ├── main.py                # FastAPI app (Vercel entrypoint)
 │   ├── face_service.py
 │   ├── attendance.py
+│   ├── auth.py
 │   ├── db.py
 │   ├── security.py
 │   ├── config.py
+│   ├── assistant/
+│   │   ├── agent.py           # tool-calling loop, provider fallback
+│   │   ├── tools.py           # 6 read-only tools
+│   │   └── prompts.py
 │   ├── models/                # yunet + sface .onnx (committed)
+│   ├── scripts/               # download_models, try_face, try_db, seed_sample, eval_assistant
 │   ├── tests/
 │   ├── requirements.txt
-│   ├── vercel.json            # function memory/duration, daily schedule
+│   ├── vercel.json            # function config, daily schedule
 │   └── .env.example
 └── frontend/                  # Vercel project #2 (root dir = frontend)
-    ├── app/{page,register,scan,dashboard,privacy}/
+    ├── app/
+    │   ├── page.tsx                  # home
+    │   ├── register/ scan/ attendance/ privacy/        # user view
+    │   └── owner/{login,page,assistant}/                # owner view
     ├── components/LivenessCapture.tsx
-    ├── lib/api.ts
+    ├── lib/{api.ts,supabase.ts}
     ├── public/mediapipe/      # wasm + face_landmarker.task
     ├── next.config.ts         # /api/* rewrite → BACKEND_URL
     └── .env.example
@@ -68,7 +106,7 @@ k-era-facelog-demo/
 
 ---
 
-## 2. Data model (Supabase)
+## 3. Data model (Supabase)
 
 ### `employees`
 | Column | Type | Notes |
@@ -77,12 +115,13 @@ k-era-facelog-demo/
 | full_name | text | required, max 80 chars |
 | department | text | required |
 | position | text | |
-| phone | text | |
-| face_embedding | vector(128) | L2-normalized SFace vector (average of frames) |
+| phone | text | owner view only; never sent to the AI |
+| face_embedding | vector(128) | L2-normalized SFace vector. **Null for sample employees.** |
 | photo_path | text | `faces/{id}.jpg` |
+| is_sample | boolean | `true` for "Golden Lotus Trading" sample people (no face, never matched) |
 | consent_at | timestamptz | when they ticked the consent box |
 | created_at | timestamptz | `now()` |
-| expires_at | timestamptz | `created_at + 7 days` (cleanup deletes after this) |
+| expires_at | timestamptz | `created_at + 7 days` for real users; null for samples |
 
 ### `attendance`
 | Column | Type | Notes |
@@ -91,59 +130,75 @@ k-era-facelog-demo/
 | employee_id | uuid FK → employees.id | **ON DELETE CASCADE** |
 | event_type | text | `check_in` / `check_out` |
 | status | text | `on_time` / `late` (check-in only) |
-| similarity | real | match score |
+| similarity | real | match score (null for samples) |
 | created_at | timestamptz | `now()` |
 
 ### `rate_limits`
 | Column | Type | Notes |
 |---|---|---|
-| key | text | e.g. `scan:{ip-hash}` |
+| key | text | e.g. `scan:{ip-hash}`, `assistant:{session}` |
 | window_start | timestamptz | |
 | count | int | |
 
-(A database-backed limit is needed because serverless instances don't share memory. IPs are stored hashed.)
+### View `daily_attendance`
+One row per employee per day (Asia/Yangon date): `date, employee_id, full_name, department, position, check_in, check_out, status, is_sample`. Used by both dashboards and every AI tool, so the AI never sees raw tables.
 
 ### Function `match_face(query vector(128), min_similarity float)`
-Returns the single closest employee (`id, full_name, department, position, similarity`), where `similarity = 1 - (face_embedding <=> query)`, only if it is ≥ `min_similarity`.
+Returns the closest **non-sample** employee (`id, full_name, department, position, similarity`), where `similarity = 1 - (face_embedding <=> query)`, only if it is ≥ `min_similarity`.
 
-### Security rules
-- Row Level Security **on** for all tables, with **no policies**. The public anon key can read nothing.
-- The backend uses the service_role key, stored only in Vercel env vars and local `.env`.
-- Bucket `faces` is private. The dashboard gets 1-hour signed URLs from the backend.
+### Security
+- Row Level Security **on** for all tables, with **no policies**. The browser's publishable key can read nothing; it is used only for owner sign-in.
+- All data goes through the backend, which uses the service_role key (Vercel env vars and local `.env` only).
+- Bucket `faces` is private. Only owner-view endpoints return 1-hour signed photo URLs.
 
 ---
 
-## 3. API contract
+## 4. API contract
 
+### Public (user view)
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/health` | – | `{ok, models, supabase, version}` |
 | POST | `/api/faces/check` | multipart `frames[]` (3–5) | `{ok}` or `{ok:false, reason, duplicate_of?}` |
-| POST | `/api/register` | multipart `frames[]` + `full_name, department, position, phone, consent=true` | `{employee}` |
-| POST | `/api/scan` | multipart `frames[]` (2–3) | `{matched:true, employee, event_type, status, time, similarity}` / `{matched:true, cooldown:true, last_time}` / `{matched:false, reason}` |
-| GET | `/api/attendance/today` | – | one row per person: info, signed photo URL, check-in, last check-out, status |
-| POST | `/api/me/identify` | multipart `frames[]` (2–3) | `{employee, delete_token}`. The token is short-lived (2 min) and signed. |
+| POST | `/api/register` | multipart `frames[]` + `full_name, department, position, phone, consent=true` | `{employee}` (public fields) |
+| POST | `/api/scan` | multipart `frames[]` (2–3) | `{matched:true, employee, event_type, status, time}` / `{matched:true, cooldown:true, last_time}` / `{matched:false, reason}` |
+| GET | `/api/attendance/today` | – | rows: `full_name, department, check_in, check_out, status, is_sample` (no photos, no phone) |
+| POST | `/api/me/identify` | multipart `frames[]` (2–3) | `{employee, delete_token}` (signed, 2 min) |
 | DELETE | `/api/me` | `{delete_token}` | `{deleted:true}`: row, vector, attendance, thumbnail |
-| DELETE | `/api/admin/wipe` | header `X-Admin-Key` | `{deleted_count}` |
-| GET | `/api/cron/cleanup` | header `Authorization: Bearer CRON_SECRET` | `{deleted_count}` |
 
-**Error reasons** (each shown as a friendly message in the UI): `no_face`, `multiple_faces`, `frames_identical`, `frames_different_people`, `duplicate_face`, `unknown_face`, `too_many_requests`, `payload_too_large`.
+### Owner view (header `Authorization: Bearer <token>`)
+| Method | Path | Role | Returns |
+|---|---|---|---|
+| POST | `/api/owner/demo-session` | none (public button) | `{token, role:"demo_viewer", expires_at}` |
+| GET | `/api/owner/me` | owner, demo_viewer | `{email?, role}` |
+| GET | `/api/owner/dashboard?date=` | owner, demo_viewer | summary numbers, today's list with photos, last-7-days chart data, department table |
+| GET | `/api/owner/employees/{id}/history` | owner, demo_viewer | that person's last 7 days |
+| POST | `/api/owner/assistant` | owner, demo_viewer | body `{messages}` → `{answer, tools_used[]}` |
+| DELETE | `/api/owner/employees/{id}` | **owner only** | `{deleted:true}` |
+| DELETE | `/api/owner/wipe` | **owner only** | `{deleted_count}` (real users only; samples stay) |
+
+### System
+| Method | Path | Auth | Returns |
+|---|---|---|---|
+| GET | `/api/cron/cleanup` | `Authorization: Bearer CRON_SECRET` | `{expired, samples_refreshed}` |
+
+**Error reasons** (each shown as a friendly message): `no_face`, `multiple_faces`, `frames_identical`, `frames_different_people`, `duplicate_face`, `unknown_face`, `too_many_requests`, `payload_too_large`, `not_signed_in`, `forbidden`, `assistant_busy`.
 
 ---
 
-## 4. Flows
+## 5. Flows
 
-### Register
+### User: register
 ```
 /register → consent checkbox → camera permission → <LivenessCapture mode="register">
   look straight → blink → turn left → turn right  (20 s limit)
-  → POST /api/faces/check  ✗ show reason + Try again   ✓ show form
+  → POST /api/faces/check   ✗ show reason + Try again   ✓ show form
   → submit → POST /api/register
        server: vectors → average → normalize → insert row → upload thumbnail
-  → "Registered ✓  (your data is auto-deleted in 7 days)" → Go to Scan
+  → "Registered ✓ (auto-deleted in 7 days)" → Go to Scan
 ```
 
-### Scan
+### User: scan
 ```
 /scan → <LivenessCapture mode="scan">  one random step (blink OR turn) + look straight (8 s)
   → POST /api/scan → match_face()
@@ -151,20 +206,96 @@ Returns the single closest employee (`id, full_name, department, position, simil
        < 60 s since last event   → "Already recorded at 8:52 AM"
        first event today         → check_in (on_time if ≤ 09:10, else late)
        otherwise                 → check_out
-  → result card for 5 s → back to ready
+  → result card for 5 s → "See today's attendance" link
 ```
 
-### Remove my data (face-verified, so nobody can delete someone else)
+### User: attendance list + remove my data
 ```
-/dashboard → 🗑 Remove my data → <LivenessCapture mode="scan">
-  → POST /api/me/identify → "This is you: Ko Aung, Engineering. Delete everything?"
-  → confirm → DELETE /api/me {delete_token}
-       server: delete thumbnail → delete row (attendance cascades)
-  → "Your face data has been removed" → you disappear from the dashboard
+/attendance → read-only table (name, department, in, out, status), auto-refresh 10 s
+  sample people shown with a "Sample" tag
+🗑 Remove my data → <LivenessCapture mode="scan"> → POST /api/me/identify
+  → "This is you: Ko Aung, Engineering. Delete everything?" → DELETE /api/me
+  → "Your face data has been removed"
 ```
 
-### Admin wipe
-Hidden admin action (or a curl command) with `X-Admin-Key`. Clears everything after a demo session.
+### Owner: sign in
+```
+/owner/login
+  ├─ email + password (Supabase Auth) → backend checks email ∈ OWNER_EMAILS → role owner
+  └─ "Try owner view" → POST /api/owner/demo-session → role demo_viewer (2 h)
+→ /owner
+```
+
+### Owner: dashboard
+```
+/owner → cards: Registered · Present · Late · Not arrived · Checked out
+       → today's table with photos (click a row → 7-day history)
+       → 7-day chart (on time vs late per day) · department table
+       → owner only: 🗑 remove employee, "Wipe all real users"
+       → auto-refresh 10 s
+```
+
+### Owner: AI assistant
+```
+/owner/assistant → suggested question chips + chat box
+  → POST /api/owner/assistant → answer + "🔧 Tools used" (expandable)
+```
 
 ### Daily cleanup
-A Vercel scheduled job calls `/api/cron/cleanup` once a day. It deletes people past `expires_at` and old rate-limit rows. The daily database query also stops the free Supabase project from pausing after 7 days without activity.
+A Vercel scheduled job calls `/api/cron/cleanup` once a day:
+- deletes real users past `expires_at` (attendance cascades, thumbnails removed)
+- refreshes sample attendance so the last 7 days always have data
+- deletes old `rate_limits` rows
+- the daily query also stops the free Supabase project from pausing when idle
+
+---
+
+## 6. AI assistant
+
+### Design: fixed read-only tools, not AI-written SQL
+```
+Owner question ─► /api/owner/assistant ─► LLM chooses tool(s) ─► Python tools read daily_attendance
+                                                                  (counts and times computed in code)
+                         answer written ONLY from tool results ◄──┘
+```
+- **Accurate:** numbers come from code; the model only phrases them.
+- **Safe:** tools are read-only; the model cannot change or delete anything.
+- **Private:** tools never return face vectors, photos or phone numbers.
+
+### Tools
+| Tool | Arguments | Returns |
+|---|---|---|
+| `get_today_summary` | – | registered, present, late, not arrived, checked out |
+| `list_people` | `status` (present / late / not_arrived / checked_out), `date` | names, departments, times |
+| `find_employee` | `name` | best matches (handles misspelling and Burmese/English name variants) |
+| `get_person_attendance` | `name`, `from`, `to` | day-by-day in/out/status |
+| `get_department_stats` | `department?`, `from`, `to` | attendance and late rate per department |
+| `get_late_ranking` | `from`, `to`, `limit` | most-late people |
+
+Data range is the last 7 days (that is all the demo keeps).
+
+### Model and loop
+| Item | Choice |
+|---|---|
+| Provider | Groq free tier, `openai/gpt-oss-120b` (OpenAI-compatible API) |
+| Backup | OpenRouter free model, used if Groq errors or is rate-limited |
+| Loop | Plain tool-calling loop in Python (max 4 tool rounds), no LangGraph (keeps the Vercel function small) |
+| Temperature | 0 |
+| System prompt | Today's date and time in Asia/Yangon; company rules (09:00 start, 10 min grace); "answer only from tool results; if there's no data, say so"; reply in the user's language (English or Burmese); keep answers short |
+| Limits | 5 questions/min per session, 20/day per demo viewer, 300/day total; max 6 turns of history |
+
+### Evaluation
+`scripts/eval_assistant.py` runs 10 fixed questions (7 English, 3 Burmese) against the sample data and checks the answers against expected facts. Target: 10/10. Score goes in the README.
+
+---
+
+## 7. Liveness details
+
+| Check | How | Pass rule |
+|---|---|---|
+| One face | Face Landmarker `numFaces: 2` | exactly 1 face detected |
+| Blink | blendshapes `eyeBlinkLeft`, `eyeBlinkRight` | both > 0.5, then both < 0.2 |
+| Turn left / right | yaw from `facialTransformationMatrixes` | yaw beyond +20° / −20° |
+| Look straight | yaw and pitch within ±10° | held for 0.5 s |
+| Server: not a still image | mean pixel difference between frames | above a small minimum |
+| Server: same person | SFace similarity between frames | all pairs ≥ 0.5 |

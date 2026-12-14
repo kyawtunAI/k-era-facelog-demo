@@ -8,19 +8,25 @@ const pages = [
     href: "/register",
     title: "Register",
     description: "Liveness video (blink + head turn), then fill in your info.",
-    step: 8,
+    step: 9,
   },
   {
     href: "/scan",
     title: "Scan",
     description: "Scan your face to check in or check out.",
-    step: 9,
+    step: 10,
   },
   {
-    href: "/dashboard",
-    title: "Dashboard",
-    description: "Today's attendance. Remove your face data any time.",
-    step: 10,
+    href: "/attendance",
+    title: "Attendance",
+    description: "Today's attendance list. Remove your face data any time.",
+    step: 11,
+  },
+  {
+    href: "/owner",
+    title: "Owner view",
+    description: "Dashboard and AI assistant (sign in, or try as a demo viewer).",
+    step: 12,
   },
 ];
 
@@ -32,11 +38,11 @@ export default function Home() {
         <h1 className="text-4xl font-semibold tracking-tight">K-Era FaceLog</h1>
         <p className="text-lg text-muted-foreground">
           Face-recognition attendance with a liveness check. Register once, scan to check in, and
-          see yourself on the dashboard.
+          see yourself on the attendance list.
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         {pages.map((p) => (
           <Link key={p.href} href={p.href} className="group">
             <Card className="h-full transition-colors group-hover:bg-muted/50">

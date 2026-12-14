@@ -1,35 +1,43 @@
 # K-Era FaceLog — Demo Web App · Project Plan
 
-Goal, decisions, deployment, security, the step-by-step build, and progress. The system design (diagram, folder layout, data model, API, flows) is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Goal, decisions, deployment, security, the step-by-step build, and progress. The system design (views, diagram, folder layout, data model, API, flows, AI assistant) is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
 ## 1. Goal
 
-A **real, deployed web app** (public URL, HTTPS) that proves the core idea of K-Era FaceLog:
+A **real, deployed web app** (public URL, HTTPS) for one demo company, with two points of view.
 
-1. A person registers their face with a **live video liveness check** (look straight, blink, turn left, turn right).
-2. They fill in a form: name, department, position, phone.
-3. Face data and info are saved automatically to **Supabase**.
-4. Later they scan their face (short liveness check). The system recognizes them and logs **check-in / check-out**.
-5. The **attendance dashboard** shows them with photo, info, time and status.
-6. Anyone can **remove their own face data** from the dashboard. It is wiped from the database and storage.
+### User view (employees, public)
+1. **Register:** face with a live video liveness check (look straight, blink, turn left, turn right), then a form (name, department, position, phone). Saved automatically to **Supabase**.
+2. **Scan:** a short liveness check. The system recognizes them and logs **check-in / check-out**.
+3. **Attendance list:** read-only. They can see that they are on today's list. They can't edit anything or use the AI.
+4. **Remove my data:** face-verified, wipes their face data from the database and storage.
+
+### Owner view (sign-in required)
+1. **Dashboard:** who is in, late, not arrived and checked out, with photos, 7-day history and charts.
+2. **AI assistant:** ask about attendance in English or Burmese ("Who was late this week?"). Answers come only from real data.
+3. **Remove an employee** (real owner only).
+
+Portfolio visitors can press **"Try owner view"** to see the dashboard and AI without an account (no deletes).
 
 ### In scope
 | Feature | Notes |
 |---|---|
 | Liveness video (in the browser) | MediaPipe Face Landmarker: blink + head-turn detection |
 | Face detection + matching (on the server) | OpenCV YuNet (detect) + SFace (128-number face vector) |
-| Info form | Name, department, position, phone |
-| Supabase | Postgres + pgvector for vectors, private Storage bucket for thumbnails |
+| Supabase | Auth (owner sign-in), Postgres + pgvector, private Storage bucket for thumbnails |
 | Attendance rules | First scan of the day = check-in (on time / late); later scans = check-out |
-| Dashboard | Today's list, summary numbers, auto-refresh |
-| Remove my data | Face-verified self-delete + admin "wipe all" |
+| User attendance list | Read-only, no photos, no phone numbers |
+| Owner dashboard | Stats, today's list with photos, 7-day chart, department table, per-person history |
+| AI assistant (owner only) | Groq tool-calling with 6 read-only tools, English + Burmese |
+| Sample data | "Golden Lotus Trading" sample employees with a rolling 7-day history, so the dashboard and AI have data |
+| Remove data | User: face-verified self-delete. Owner: remove any employee, wipe all real users |
 | Deployment | Vercel (frontend + backend), GitHub, CI, preview + production |
 | Public-demo safety | Consent, auto-delete after 7 days, rate limits, size limits |
 
 ### Out of scope (full version only)
-QR codes, MiniFASNet anti-spoof, Google Sheet sync, sign-in and roles, admin approval, alerts, monthly report, AI assistant, Burmese UI.
+Google Sheet sync, QR codes, MiniFASNet anti-spoof, multiple companies, admin role and approvals, editing records, company settings UI, alerts, monthly report, Burmese UI (the AI answers in Burmese, but the UI is English).
 
 ---
 
@@ -37,20 +45,25 @@ QR codes, MiniFASNet anti-spoof, Google Sheet sync, sign-in and roles, admin app
 
 | Topic | Decision |
 |---|---|
-| Repo | One GitHub repo (monorepo) with `frontend/` and `backend/` |
-| Frontend | Next.js (App Router, TypeScript, Tailwind, shadcn/ui) |
+| Repo | `github.com/kyawtunAI/k-era-facelog-demo` (private for now), monorepo with `frontend/` and `backend/` |
+| Frontend | Next.js 16 (App Router, TypeScript, Tailwind, shadcn/ui) |
 | Backend | FastAPI (Python 3.13), OpenCV 4.x (pinned `<5`: the 5.x graph engine is new and the SFace threshold was validated on 4.x) |
 | Hosting | Vercel Hobby (free, non-commercial portfolio use): **2 Vercel projects** from the same repo (root dirs `frontend/` and `backend/`) |
 | Same-origin API | Next.js rewrites `/api/*` to the backend URL, so the browser only ever talks to the frontend domain |
 | Database | Supabase free tier, **2 projects**: `facelog-dev` (local + preview) and `facelog-prod` (production) |
-| Who talks to Supabase | **Backend only**, with the service_role key. The browser never sees Supabase keys. |
-| Face models | YuNet (~0.3 MB) + SFace (~37 MB) ONNX files **committed to the repo** in `backend/models/` (under GitHub's 100 MB file limit), loaded once per server instance |
-| MediaPipe model | Self-hosted in `frontend/public/mediapipe/` (no dependency on an outside CDN) |
+| Data access | **All data goes through the backend** with the service_role key. The browser only gets Supabase's public publishable key, used for owner sign-in. |
+| Owner sign-in | Supabase Auth email + password. You create the owner account; its email goes in `OWNER_EMAILS`. No public sign-up. |
+| Try owner view | Backend issues a signed 2-hour `demo_viewer` session: dashboard + AI, no deletes |
+| AI model | Groq free tier `openai/gpt-oss-120b`; OpenRouter free model as backup; plain tool-calling loop (no LangGraph) |
+| AI languages | Answers in the language of the question (English or Burmese) |
+| Face models | YuNet (0.2 MB) + SFace (38.7 MB) ONNX files committed in `backend/models/` |
+| MediaPipe model | Self-hosted in `frontend/public/mediapipe/` |
+| Company | One fixed demo company. Departments: Engineering, Sales, Marketing, HR, Finance, Operations, Other |
 | Time zone | `Asia/Yangon` |
 | Work start / grace | 09:00, 10 minutes grace (after 09:10 = late) |
 | Scan cooldown | 60 s |
 | Match threshold | SFace cosine similarity ≥ 0.363 (OpenCV's recommended value) |
-| Data retention | All demo data auto-deleted **7 days** after registration |
+| Data retention | Real users auto-deleted **7 days** after registration; sample data refreshed daily |
 | Cost | $0/month |
 
 All tunable values live in environment variables (section 3).
@@ -61,22 +74,28 @@ All tunable values live in environment variables (section 3).
 
 | Name | Where | Example / notes |
 |---|---|---|
-| `SUPABASE_URL` | backend | from Supabase → Project Settings → API |
+| `SUPABASE_URL` | backend | Supabase → Project Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | backend | **secret**, never in frontend, never in chat |
-| `ADMIN_KEY` | backend | long random string |
-| `CRON_SECRET` | backend | long random string (Vercel sends it to the cron route) |
-| `TOKEN_SECRET` | backend | signs delete tokens |
+| `OWNER_EMAILS` | backend | comma-separated owner emails |
+| `TOKEN_SECRET` | backend | signs demo-viewer sessions and delete tokens |
+| `CRON_SECRET` | backend | Vercel sends it to the cron route |
+| `GROQ_API_KEY` | backend | **secret**, from console.groq.com |
+| `OPENROUTER_API_KEY` | backend | optional backup, **secret** |
+| `ASSISTANT_MODEL` | backend | `openai/gpt-oss-120b` |
+| `ASSISTANT_FALLBACK_MODEL` | backend | an OpenRouter free model |
 | `TIMEZONE` | backend | `Asia/Yangon` |
 | `WORK_START` / `GRACE_MINUTES` | backend | `09:00` / `10` |
 | `SCAN_COOLDOWN_SECONDS` | backend | `60` |
 | `MATCH_THRESHOLD` | backend | `0.363` |
 | `RETENTION_DAYS` | backend | `7` |
-| `MAX_EMPLOYEES` | backend | `200` (stops abuse of the free tier) |
+| `MAX_EMPLOYEES` | backend | `200` |
 | `ALLOWED_ORIGINS` | backend | frontend URL(s) |
-| `BACKEND_URL` | frontend | backend URL, used by the `/api/*` rewrite (server-side only) |
+| `BACKEND_URL` | frontend | backend URL for the `/api/*` rewrite (server-side only) |
+| `NEXT_PUBLIC_SUPABASE_URL` | frontend | same project URL (public) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | frontend | public key, owner sign-in only (RLS blocks all table access) |
 
-- **Local:** `backend/.env`, `frontend/.env.local` (both git-ignored; `.env.example` files committed).
-- **Vercel:** set per environment (Development / Preview / Production). Preview uses the dev Supabase project; Production uses the prod project.
+- **Local:** `backend/.env`, `frontend/.env.local` (git-ignored; `.env.example` files committed).
+- **Vercel:** set per environment. Preview uses the dev Supabase project; Production uses the prod project.
 
 ---
 
@@ -84,25 +103,26 @@ All tunable values live in environment variables (section 3).
 
 | Item | Plan |
 |---|---|
-| Git | GitHub repo. `main` = production, feature branches → pull request → Vercel preview URL |
-| CI | GitHub Actions: backend `ruff` + `pytest`, frontend `lint` + `typecheck` + `build` |
+| Git | `main` = production; feature branches → pull request → Vercel preview URL |
+| CI | GitHub Actions: backend `ruff` + `pytest`, frontend `lint` + `build` + `typecheck` (✅ running) |
 | Vercel project 1 | `k-era-facelog-api`, root `backend/`, FastAPI auto-detected, Python 3.13 |
 | Vercel project 2 | `k-era-facelog`, root `frontend/`, Next.js |
 | HTTPS | Automatic on Vercel. **Required:** browsers only allow the camera on HTTPS (or localhost) |
-| Upload size | Vercel's request limit is 4.5 MB. 5 frames × ~60 KB is far under it; the backend also rejects anything over 1 MB per frame |
-| Cold start | Models load once per instance; Vercel reuses warm instances. The first request after idle may take a few extra seconds (measured in step 3) |
-| Rate limiting | Backend DB-based limits (e.g. 10 scans/min, 3 registrations/hour per IP), plus an optional Vercel Firewall rate-limit rule |
-| Schedule | Daily cleanup job declared in `backend/vercel.json` |
-| Domain | Free `*.vercel.app` subdomain (a custom domain can be added later) |
-| Rollback | Vercel "Promote previous deployment" if a release breaks |
+| Upload size | Vercel's request limit is 4.5 MB. 5 frames × ~60 KB is far under it; the backend rejects anything over 1 MB per frame |
+| Cold start | Models load once per instance; Vercel reuses warm instances. First request after idle may be slower (measured in step 3) |
+| Rate limiting | DB-based: 10 scans/min and 3 registrations/hour per IP; AI 5/min per session, 20/day per demo viewer, 300/day total |
+| Schedule | Daily cleanup job in `backend/vercel.json` |
+| Domain | Free `*.vercel.app` subdomain |
+| Rollback | Vercel "Promote previous deployment" |
 
 ### Deployment risks to test early (step 3)
 | Risk | Check |
 |---|---|
-| OpenCV + 37 MB model too big or slow on Vercel Python | Deploy `/api/health` that loads both models; measure size and cold start |
-| `opencv-python-headless` install fails on Vercel | Same spike |
-| Mobile camera + MediaPipe performance | Open the deployed liveness test page on a real phone |
+| OpenCV + 38.7 MB model too big or slow on Vercel Python | Deploy `/api/health` that loads both models; measure size and cold start |
+| `opencv-python-headless` install fails on Vercel | Same test |
+| Mobile camera + MediaPipe performance | Open the deployed liveness test page on a real phone (step 8) |
 | Supabase free project pauses when idle | Daily cleanup schedule keeps it active |
+| Groq free rate limit | Friendly "assistant busy, try again in a minute" + OpenRouter backup |
 
 ---
 
@@ -110,10 +130,12 @@ All tunable values live in environment variables (section 3).
 
 - A consent checkbox before any camera use, linking to `/privacy`.
 - Only a 128-number vector and one small thumbnail are stored. **No video is stored.** Frames are processed in memory and dropped.
-- Self-delete any time (face-verified). All data is auto-deleted after 7 days.
-- The dashboard is public and shows names and thumbnails of people registered in the last 7 days. The consent text says so clearly.
+- The **public** attendance list shows only name, department, times and status (no photos, no phone numbers). Photos are only in the owner view.
+- Self-delete any time (face-verified). Real users are auto-deleted after 7 days.
+- The AI only sees names, departments, positions and times, never faces, photos or phone numbers.
+- Demo viewers can't delete anything.
 - Liveness is demo-grade: it stops a printed photo, but a good video replay can pass. The README and privacy page say so.
-- No secrets in the repo, and the Supabase service key only on the server.
+- No secrets in the repo. The Supabase service key and Groq key are only on the server.
 
 ---
 
@@ -121,89 +143,94 @@ All tunable values live in environment variables (section 3).
 
 Each step: I build it → I tell you how to check it → **you check** → you say "next".
 
-### Step 1 · Repo + project setup
-**Build:** git repo, folder layout, `.gitignore`, backend (venv, `requirements.txt`, `config.py`, `main.py` with `/api/health`), model files downloaded into `backend/models/`, frontend (Next.js + Tailwind + shadcn/ui) with home page and `/api/*` rewrite, `.env.example` files, GitHub Actions CI.
-**You check:**
-- `http://localhost:8000/api/health` → `{"ok": true, "models": true}`
-- `http://localhost:3000` shows the home page; `http://localhost:3000/api/health` returns the same JSON through the rewrite
-- Push to GitHub → CI goes green
-
-**You do:** create an empty GitHub repo (or tell me to use your existing `K-Era-FaceLog` repo).
+### Step 1 · Repo + project setup ✅
+Backend (`/api/health` loads both models), models committed, Next.js frontend with `/api/*` rewrite, CI. Pushed and CI green.
 
 ### Step 2 · Supabase projects + schema
-**Build:** `supabase/schema.sql`: pgvector, `employees`, `attendance`, `rate_limits`, `match_face()`, RLS on, private bucket `faces`. Safe to run twice.
+**Build:** `supabase/schema.sql`: pgvector, `employees` (with `is_sample`), `attendance`, `rate_limits`, `daily_attendance` view, `match_face()` (skips samples), RLS on, private bucket `faces`. Safe to run twice.
 **You do:**
 1. supabase.com → create `facelog-dev` and `facelog-prod` (free, Singapore region).
 2. In each: SQL Editor → paste `schema.sql` → Run.
 3. Put the dev project's URL + service_role key into `backend/.env` yourself (not in chat).
 
-**You check:** Table Editor shows the 3 tables; Database → Functions shows `match_face`; Storage shows private `faces`.
+**You check:** Table Editor shows the 3 tables; the `daily_attendance` view and `match_face` function exist; Storage shows private `faces`.
 
-### Step 3 · Deploy spike (catch deployment problems early)
-**Build:** connect both folders to Vercel, set env vars, deploy. `/api/health` on Vercel loads both models and pings Supabase. Measure cold vs warm response time and function size.
-**You do:** sign in to Vercel with GitHub and import the repo twice (I'll give exact settings), or authorize the Vercel tools here so I can do it.
-**You check:** the live frontend URL opens; `https://<frontend>/api/health` → `{"ok":true,"models":true,"supabase":true}`. I'll write the timings into this file.
+### Step 3 · Deploy test on Vercel
+**Build:** connect both folders to Vercel, set env vars, deploy. `/api/health` on Vercel loads both models and pings Supabase. Measure cold vs warm time and function size.
+**You do:** sign in to Vercel with GitHub and import the repo twice (I'll give exact settings), or authorize the Vercel tools here.
+**You check:** `https://<frontend>/api/health` → `{"ok":true,"models":true,"supabase":true}`. Timings recorded here.
 
 ### Step 4 · Face service (YuNet + SFace)
-**Build:** `face_service.py`: `detect`, `embed` (align + SFace + normalize), `similarity`, `process_frames` (rejects no face / multiple faces / identical frames / different people; returns the average vector + best thumbnail). Tests + `scripts/try_face.py` for your webcam.
-**You check:** `try_face.py` shows high similarity between your own frames (~0.6–0.9); `pytest` passes.
+**Build:** `face_service.py`: `detect`, `embed`, `similarity`, `process_frames` (rejects no face / multiple faces / identical frames / different people; returns average vector + best thumbnail). Tests + `scripts/try_face.py`.
+**You check:** `try_face.py` on your webcam shows high similarity between your own frames (~0.6–0.9); `pytest` passes.
 
-### Step 5 · Data layer + attendance rules
-**Build:** `db.py` (create, match, duplicate check, add attendance, today's view with signed URLs, delete one, wipe all, cleanup expired, rate-limit counter); `attendance.py` (check-in / check-out / late / cooldown in Asia/Yangon).
-**You check:** `scripts/try_db.py` creates a fake person, matches it and deletes it. Watch it appear and disappear in Supabase. Tests pass (08:55 → on time, 09:11 → late, +30 s → cooldown, afternoon → check-out).
+### Step 5 · Data layer, attendance rules, sample data
+**Build:** `db.py` (create, match, duplicate check, attendance, daily view, delete one, wipe real users, cleanup, rate-limit counter); `attendance.py` (check-in / check-out / late / cooldown in Asia/Yangon); `scripts/seed_sample.py` (12 "Golden Lotus Trading" sample employees, 7 days of realistic attendance).
+**You check:** `try_db.py` creates, matches and deletes a fake person in Supabase. The seed shows 12 sample people with history. Tests pass (08:55 → on time, 09:11 → late, +30 s → cooldown, afternoon → check-out).
 
-### Step 6 · API routes + security
-**Build:** every route in [ARCHITECTURE.md §3](ARCHITECTURE.md#3-api-contract); size and count limits; rate limits; signed delete tokens; admin key; cron secret; CORS; friendly error reasons; route tests.
-**You check:** `http://localhost:8000/docs`: register with 3 photos of yourself → scan another photo → check-in → identify → delete → everything gone in Supabase. Calling `/api/admin/wipe` without the key → 401.
+### Step 6 · Owner sign-in + roles
+**Build:** `auth.py`: verify the Supabase JWT, check `OWNER_EMAILS` → `owner`; signed `demo_viewer` sessions; FastAPI dependencies `require_owner_view` and `require_owner`. Frontend Supabase client for sign-in.
+**You do:** in Supabase → Authentication: turn off public sign-ups and create your owner user (email + password).
+**You check:** sign in at `/owner/login` → reaches a placeholder `/owner`; wrong password → error; "Try owner view" → works; calling an owner-only route as demo viewer → 403.
 
-### Step 7 · Liveness video component
-**Build:** `LivenessCapture.tsx` (self-hosted MediaPipe, blink + yaw detection, step state machine, timer, oval guide, frame capture at 640 px). Debug page `/liveness-test` showing live blink score, yaw angle and captured frames.
-**You check:** blink and head turns register live; the challenge completes and shows 3–5 frames; a photo on a phone screen can't pass the blink step. **Also open it on your phone** via a Vercel preview URL.
+### Step 7 · API routes + security
+**Build:** every route in [ARCHITECTURE.md §4](ARCHITECTURE.md#4-api-contract) except the assistant; size and count limits; rate limits; signed delete tokens; cron secret; CORS; friendly error reasons; route tests.
+**You check:** at `http://localhost:8000/docs`: register with 3 photos → scan → check-in → `/api/attendance/today` shows you without photo or phone → identify → delete → everything gone in Supabase.
 
-### Step 8 · Register page
-**Build:** `/register`: consent → liveness → duplicate check → form (validation) → save → success screen.
-**You check:** register yourself; a row and thumbnail appear in Supabase; a second try says "already registered as …".
+### Step 8 · Liveness video component
+**Build:** `LivenessCapture.tsx` (self-hosted MediaPipe, blink + yaw detection, step state machine, timer, oval guide, frame capture at 640 px). Debug page `/liveness-test`.
+**You check:** blink and head turns register live; the challenge completes and shows 3–5 frames; a photo on a phone screen can't pass the blink step. Also try it on your phone through a Vercel preview URL.
 
-### Step 9 · Scan page
-**Build:** `/scan`, kiosk style: ready → liveness → result card (welcome / late / goodbye / already recorded / unknown) → auto-reset.
-**You check:** all five result cases appear correctly, with times in Yangon time.
+### Step 9 · User view: Register page
+**Build:** `/register`: consent → liveness → duplicate check → form → save → success screen.
+**You check:** register yourself; row + thumbnail appear in Supabase; a second try says "already registered as …".
 
-### Step 10 · Dashboard + remove my data
-**Build:** `/dashboard`: summary cards (registered, present, late, not arrived, checked out), table with photo, info, check-in/out and status badge, 5 s auto-refresh. 🗑 Remove my data: face verify → "This is you: …" → confirm → deleted.
-**You check:** you appear after scanning; Remove my data deletes your row, attendance and thumbnail in Supabase; scanning again → "Unknown face".
+### Step 10 · User view: Scan page
+**Build:** `/scan`: ready → liveness → result card (welcome / late / goodbye / already recorded / unknown) → auto-reset, with a link to the attendance list.
+**You check:** all five result cases appear correctly, with Yangon times.
 
-### Step 11 · Privacy, cleanup schedule, hardening
-**Build:** `/privacy` page; daily cleanup schedule; `MAX_EMPLOYEES` cap; security headers; remove `/liveness-test`; check that no secrets are in git history.
-**You check:** call the cleanup route with the secret → expired test rows removed; without the secret → 401; the privacy page reads clearly.
+### Step 11 · User view: Attendance list + Remove my data
+**Build:** `/attendance`: read-only table (name, department, in, out, status; "Sample" tag), auto-refresh. 🗑 Remove my data: face verify → "This is you: …" → confirm → deleted. Home page links updated.
+**You check:** you appear on the list after scanning; there are no edit controls or AI; Remove my data deletes your row, attendance and thumbnail in Supabase; scanning again → "Unknown face".
 
-### Step 12 · Production launch + README
-**Build:** production env vars on the prod Supabase project; deploy `main`; full test on the live URL with 2–3 people on laptop + phone; measure scan time (target: under 3 s warm); final README (what it is, screenshots/GIF, live link, how to run locally, how to deploy, how matching and liveness work, limits, privacy).
-**You check:** the live URL works end to end from your phone, and the README is good enough for a stranger to run it.
+### Step 12 · Owner view: Dashboard
+**Build:** `/owner`: summary cards, today's table with photos, per-person 7-day history, 7-day on-time/late chart, department table, auto-refresh. Owner only: remove employee, wipe real users. Demo viewer: those buttons hidden (and blocked by the API).
+**You check:** as owner, you see yourself with photo and history and can remove an employee; as demo viewer, no delete buttons and a direct API call returns 403.
+
+### Step 13 · Owner view: AI assistant
+**Build:** `assistant/` (6 read-only tools, Groq loop, OpenRouter backup, system prompt, limits); `/owner/assistant` chat page with suggested-question chips and a "🔧 Tools used" box; `scripts/eval_assistant.py` (10 questions: 7 English, 3 Burmese).
+**You do:** get a free Groq API key (console.groq.com) and put it in `backend/.env` yourself.
+**You check:** ask "Who was late today?", "How many times was Ko Aung late this week?" and a Burmese question; answers match the dashboard; the eval prints its score (target 10/10); the user view has no AI anywhere.
+
+### Step 14 · Privacy, cleanup schedule, hardening
+**Build:** `/privacy` page; daily cleanup schedule (expire real users, refresh sample data); `MAX_EMPLOYEES` cap; security headers; remove `/liveness-test`; check for secrets in git history.
+**You check:** the cleanup route with the secret removes expired test rows and refreshes samples; without the secret → 401; the privacy page reads clearly.
+
+### Step 15 · Production launch + README
+**Build:** production env vars on `facelog-prod`; deploy `main`; full test on the live URL with 2–3 people on laptop + phone; measure scan time (target: under 3 s warm); final README (live link, screenshots/GIF, two views, how matching, liveness and the AI work, AI eval score, limits, privacy, how to run and deploy).
+**You check:** the live URL works end to end from your phone in both views, and the README is good enough for a stranger to run it.
 
 ---
 
 ## 7. Progress
 
-Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your check · ✅ checked by you
+Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your check · ✅ done
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 0 | Plan (this file) | ✅ | |
-| 1 | Repo + project setup | 👀 | Pushed to github.com/kyawtunAI/k-era-facelog-demo (private), CI green. Models: YuNet 0.2 MB, SFace 38.7 MB |
+| 0 | Plan | ✅ | Revised: owner + user views, AI assistant, no Google Sheet |
+| 1 | Repo + project setup | ✅ | github.com/kyawtunAI/k-era-facelog-demo (private), CI green |
 | 2 | Supabase projects + schema | ⬜ | You: create 2 Supabase projects |
-| 3 | Deploy spike | ⬜ | You: Vercel import or authorize Vercel tools |
+| 3 | Deploy test on Vercel | ⬜ | You: Vercel import or authorize Vercel tools |
 | 4 | Face service | ⬜ | |
-| 5 | Data layer + attendance rules | ⬜ | |
-| 6 | API routes + security | ⬜ | |
-| 7 | Liveness video component | ⬜ | |
-| 8 | Register page | ⬜ | |
-| 9 | Scan page | ⬜ | |
-| 10 | Dashboard + remove my data | ⬜ | |
-| 11 | Privacy, cleanup, hardening | ⬜ | |
-| 12 | Production launch + README | ⬜ | |
-
----
-
-## 8. Open questions
-1. ~~GitHub repo~~ → new private repo `kyawtunAI/k-era-facelog-demo`.
-2. **Departments list** for the form dropdown. Default: Engineering, Sales, Marketing, HR, Finance, Operations, Other.
+| 5 | Data layer, rules, sample data | ⬜ | |
+| 6 | Owner sign-in + roles | ⬜ | You: create owner user in Supabase |
+| 7 | API routes + security | ⬜ | |
+| 8 | Liveness video component | ⬜ | |
+| 9 | User view: Register | ⬜ | |
+| 10 | User view: Scan | ⬜ | |
+| 11 | User view: Attendance list + remove my data | ⬜ | |
+| 12 | Owner view: Dashboard | ⬜ | |
+| 13 | Owner view: AI assistant | ⬜ | You: free Groq API key |
+| 14 | Privacy, cleanup, hardening | ⬜ | |
+| 15 | Production launch + README | ⬜ | |
