@@ -226,8 +226,8 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 5 | Data layer, rules, sample data | 👀 | 41 unit tests pass. Live Supabase test (`try_db.py`): 15/15, nothing left behind. 12 sample people seeded with 106 events over 7 days (Mon–Fri, ~15% late, a few forgotten check-outs). |
 | 6 | Owner sign-in + roles | ✅ | Owner sign-in tested by you (live). Demo viewer: 2 h token, delete 403. Public sign-ups off; only OWNER_EMAILS accounts are owners |
 | 7 | API routes + security | 👀 | All public, owner and cron routes. 88 unit tests (fake DB, real face models). Live check `try_api.py` vs real Supabase: 20/20 locally and on the deployed site, cleans up. Register limit (5/h per network) seen working |
-| 8 | Liveness video component | 👀 | `LivenessCapture` + `/liveness-test`. 11 logic tests. Checked with a fake camera from test photos: browser yaw matches backend sign, a photo stalls at blink, group photo → "Only one person", 30 s timeout. You: real webcam + phone |
-| 9 | User view: Register | ⬜ | |
+| 8 | Liveness video component | ✅ | `LivenessCapture` + `/liveness-test`. 11 logic tests. Tested by you on webcam |
+| 9 | User view: Register | 👀 | Consent → camera → face check → form → saved. Tested with a scripted fake camera: inline field error, row + thumbnail in Supabase, duplicate → "already registered as …". You: register yourself |
 | 10 | User view: Scan | ⬜ | |
 | 11 | User view: Attendance list + remove my data | ⬜ | |
 | 12 | Owner view: Dashboard | ⬜ | |

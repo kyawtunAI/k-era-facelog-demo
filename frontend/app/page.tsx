@@ -3,6 +3,9 @@ import Link from "next/link";
 import { BackendStatus } from "@/components/backend-status";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+// Pages from steps after this one show a "coming soon" note.
+const BUILT_UP_TO = 9;
+
 const pages = [
   {
     href: "/register",
@@ -49,7 +52,9 @@ export default function Home() {
               <CardHeader>
                 <CardTitle>{p.title}</CardTitle>
                 <CardDescription>{p.description}</CardDescription>
-                <p className="pt-2 text-xs text-muted-foreground">Coming in step {p.step}</p>
+                {p.step > BUILT_UP_TO && (
+                  <p className="pt-2 text-xs text-muted-foreground">Coming in step {p.step}</p>
+                )}
               </CardHeader>
             </Card>
           </Link>
