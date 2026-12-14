@@ -10,14 +10,22 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
+def _supabase_url(value: str) -> str:
+    """Accept the URL with or without a trailing /rest/v1/ (the Data API page shows it that way)."""
+    url = value.strip().rstrip("/")
+    if url.endswith("/rest/v1"):
+        url = url[: -len("/rest/v1")]
+    return url
+
+
 def _list(value: str) -> list[str]:
     return [v.strip() for v in value.split(",") if v.strip()]
 
 
 @dataclass(frozen=True)
 class Settings:
-    # Supabase (added in step 5)
-    supabase_url: str = os.getenv("SUPABASE_URL", "")
+    # Supabase
+    supabase_url: str = _supabase_url(os.getenv("SUPABASE_URL", ""))
     supabase_service_role_key: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 
     # Owner sign-in and secrets (used from step 6)

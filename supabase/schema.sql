@@ -66,6 +66,13 @@ alter table public.rate_limits enable row level security;
 revoke all on table public.employees, public.attendance, public.rate_limits
   from anon, authenticated;
 
+-- The backend (service_role) needs explicit grants: newer Supabase projects
+-- no longer grant table access to API roles automatically.
+grant usage on schema public to service_role;
+grant select, insert, update, delete
+  on table public.employees, public.attendance, public.rate_limits
+  to service_role;
+
 -- ---------------------------------------------------------------------------
 -- 4. View: one row per employee per day (Asia/Yangon date)
 --    Used by both dashboards and every AI assistant tool.
@@ -90,6 +97,7 @@ join public.employees e on e.id = a.employee_id
 group by 1, e.id;
 
 revoke all on table public.daily_attendance from anon, authenticated;
+grant select on table public.daily_attendance to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 5. Functions (callable by the backend only)
@@ -166,7 +174,7 @@ values ('faces', 'faces', false, 200000, array['image/jpeg'])
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
--- 7. Check: this result should show 3 tables, 1 view, 2 functions, 1 bucket
+-- 7. Check: this result should show 3 tables, 1 view, 2 functions, 1 bucket, 1 grant
 -- ---------------------------------------------------------------------------
 select
   (select count(*) from information_schema.tables
@@ -178,4 +186,6 @@ select
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
        and p.proname in ('match_face', 'hit_rate_limit'))                  as functions_ok_2,
-  (select count(*) from storage.buckets where id = 'faces' and not public) as private_bucket_ok_1;
+  (select count(*) from storage.buckets where id = 'faces' and not public) as private_bucket_ok_1,
+  (select count(*) from (select 1 where has_table_privilege(
+     'service_role', 'public.employees', 'select')) g)                     as backend_grant_ok_1;
