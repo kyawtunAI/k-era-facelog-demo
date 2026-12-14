@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Health = { ok: boolean; models: boolean; supabase: unknown; version: string };
+type Health = { ok: boolean; models: boolean; supabase: boolean; version: string };
 
 /** Small status line that calls /api/health through the Next.js rewrite. */
 export function BackendStatus() {
@@ -20,7 +20,9 @@ export function BackendStatus() {
   const text = error
     ? "Backend unreachable"
     : health
-      ? `Backend v${health.version} · models ${health.models ? "loaded" : "missing"}`
+      ? `Backend v${health.version} · models ${health.models ? "loaded" : "missing"} · database ${
+          health.supabase ? "connected" : "unreachable"
+        }`
       : "Checking backend…";
 
   return (

@@ -103,10 +103,10 @@ All tunable values live in environment variables (section 3).
 
 | Item | Plan |
 |---|---|
-| Git | `main` = production; feature branches → pull request → Vercel preview URL |
+| Git | `main` = production; feature branches → pull request → Vercel preview URL. Commits in this repo must be authored by `kyawtunAI` (Vercel Hobby only deploys the owner's commits); set in the repo's local git config |
 | CI | GitHub Actions: backend `ruff` + `pytest`, frontend `lint` + `build` + `typecheck` (✅ running) |
-| Vercel project 1 | `k-era-facelog-api`, root `backend/`, FastAPI auto-detected, Python 3.13 |
-| Vercel project 2 | `k-era-facelog`, root `frontend/`, Next.js |
+| Vercel project 1 | `k-era-facelog-api` (team K-Era), root `backend/`, FastAPI auto-detected, Python 3.13, functions in `sin1` (Singapore, next to Supabase). URL: https://k-era-facelog-api-five.vercel.app |
+| Vercel project 2 | `k-era-facelog` (team K-Era), root `frontend/`, Next.js. URL: https://k-era-facelog.vercel.app |
 | HTTPS | Automatic on Vercel. **Required:** browsers only allow the camera on HTTPS (or localhost) |
 | Upload size | Vercel's request limit is 4.5 MB. 5 frames × ~60 KB is far under it; the backend rejects anything over 1 MB per frame |
 | Cold start | Models load once per instance; Vercel reuses warm instances. First request after idle may be slower (measured in step 3) |
@@ -221,7 +221,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 0 | Plan | ✅ | Revised: owner + user views, AI assistant, no Google Sheet |
 | 1 | Repo + project setup | ✅ | github.com/kyawtunAI/k-era-facelog-demo (private), CI green |
 | 2 | Supabase project + schema | ✅ | One project (`facelog-dev-demo`) for all environments; checker: all good |
-| 3 | Deploy test on Vercel | ⬜ | You: Vercel import or authorize Vercel tools |
+| 3 | Deploy test on Vercel | ✅ | Live: k-era-facelog.vercel.app (frontend), k-era-facelog-api-five.vercel.app (backend, sin1). Health ok via rewrite. First request after deploy 2.1 s, warm 0.3–0.6 s direct, ~1.0 s through the frontend rewrite (from Myanmar). Python bundle 279 MB, auto-optimized by Vercel. Pushes to main auto-deploy both projects. |
 | 4 | Face service | ⬜ | |
 | 5 | Data layer, rules, sample data | ⬜ | |
 | 6 | Owner sign-in + roles | ⬜ | You: create owner user in Supabase |
