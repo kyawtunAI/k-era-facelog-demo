@@ -294,11 +294,15 @@ Data range is the last 7 days (that is all the demo keeps).
 
 ## 7. Liveness details
 
+Register: straight 📸 → blink → left 📸 / right 📸 (random order) → straight 📸 = 4 frames. Scan: straight 📸 → blink → straight 📸 = 2 frames. Frames are 640 px JPEGs; no video is recorded. MediaPipe runs in the browser from this site's own files (`/mediapipe`, `/models/face_landmarker.task`), GPU with CPU fallback.
+
 | Check | How | Pass rule |
 |---|---|---|
 | One face | Face Landmarker `numFaces: 2` | exactly 1 face detected |
 | Blink | blendshapes `eyeBlinkLeft`, `eyeBlinkRight` | both > 0.5, then both < 0.2 |
-| Turn left / right | yaw from `facialTransformationMatrixes` | yaw beyond +20° / −20° |
-| Look straight | yaw and pitch within ±10° | held for 0.5 s |
+| Turn left / right | yaw = nose offset from the eye midpoint, in eye distances (same measure as the backend) | beyond ±0.25, held 0.15 s; order is random |
+| Look straight | \|yaw\| < 0.12 | held for 0.5 s |
+| Distance | outer-eye distance 8–45 % of frame width | else "move closer / back" |
+| Time limit | whole challenge | 30 s, then "Try again" |
 | Server: not a still image | mean pixel difference between frames | above a small minimum |
 | Server: same person | SFace similarity between frames | all pairs ≥ 0.5 |

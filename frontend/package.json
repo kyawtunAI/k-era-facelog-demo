@@ -3,14 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-mediapipe.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-mediapipe.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

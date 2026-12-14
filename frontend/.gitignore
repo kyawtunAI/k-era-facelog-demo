@@ -44,3 +44,6 @@ next-env.d.ts
 .vercel
 .env*
 !.env.example
+
+# MediaPipe runtime, copied from node_modules at dev/build time
+/public/mediapipe/
