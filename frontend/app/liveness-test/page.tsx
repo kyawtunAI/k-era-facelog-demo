@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { type LivenessDebug, LivenessCapture } from "@/components/liveness-capture";
+import {
+  type LivenessDebug,
+  LivenessCapture,
+} from "@/components/liveness-capture";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { Mode } from "@/lib/liveness";
@@ -41,7 +44,11 @@ export default function LivenessTestPage() {
       await apiFetch("/api/faces/check", { method: "POST", body });
       setServer("✓ Server: live face, not registered yet");
     } catch (err) {
-      setServer(err instanceof ApiError ? `✗ Server: ${err.reason}: ${err.message}` : "✗ Error");
+      setServer(
+        err instanceof ApiError
+          ? `✗ Server: ${err.reason}: ${err.message}`
+          : "✗ Error",
+      );
     }
   }
 
@@ -54,7 +61,11 @@ export default function LivenessTestPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Liveness test</h1>
         <div className="flex gap-2">
           {(["register", "scan"] as const).map((m) => (
-            <Button key={m} variant={m === mode ? "default" : "outline"} onClick={() => restart(m)}>
+            <Button
+              key={m}
+              variant={m === mode ? "default" : "outline"}
+              onClick={() => restart(m)}
+            >
               {m === "register" ? "Register (blink + turns)" : "Scan (blink)"}
             </Button>
           ))}
@@ -68,11 +79,18 @@ export default function LivenessTestPage() {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {urls.map((u, i) => (
                 // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-                <img key={u} src={u} alt={`Frame ${i + 1}`} className="rounded-md" />
+                <img
+                  key={u}
+                  src={u}
+                  alt={`Frame ${i + 1}`}
+                  className="rounded-md"
+                />
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
-              {mode === "register" && <Button onClick={checkWithServer}>Check with server</Button>}
+              {mode === "register" && (
+                <Button onClick={checkWithServer}>Check with server</Button>
+              )}
               <Button variant="outline" onClick={() => restart()}>
                 Again
               </Button>
@@ -109,13 +127,15 @@ export default function LivenessTestPage() {
               <dd>{debug.fps}</dd>
             </>
           ) : (
-            <dd className="col-span-2 text-muted-foreground">Debug values appear here</dd>
+            <dd className="col-span-2 text-muted-foreground">
+              Debug values appear here
+            </dd>
           )}
         </dl>
       </div>
       <p className="text-xs text-muted-foreground">
-        Everything runs in your browser. &quot;Check with server&quot; sends the captured frames to
-        the face check, which reads them and saves nothing.
+        Everything runs in your browser. &quot;Check with server&quot; sends the
+        captured frames to the face check, which reads them and saves nothing.
       </p>
     </main>
   );

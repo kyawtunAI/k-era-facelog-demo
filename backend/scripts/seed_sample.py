@@ -28,15 +28,14 @@ def main() -> int:
     rows = [
         r for r in db.daily_rows(today - timedelta(days=WINDOW_DAYS - 1), today) if r["is_sample"]
     ]
-    print("\nday         weekday  present  on time  late  checked out")
+    print("\nday         weekday  present  on time  late")
     for offset in range(WINDOW_DAYS):
         day = today - timedelta(days=WINDOW_DAYS - 1 - offset)
         day_rows = [r for r in rows if r["day"] == day.isoformat()]
         status = Counter(r["status"] for r in day_rows)
-        out = sum(1 for r in day_rows if r["check_out"])
         print(
             f"{day}  {day.strftime('%a'):7}  {len(day_rows):7}  {status['on_time']:7}  "
-            f"{status['late']:4}  {out:11}"
+            f"{status['late']:4}"
         )
     return 0
 

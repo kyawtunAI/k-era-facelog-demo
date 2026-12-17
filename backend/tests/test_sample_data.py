@@ -33,9 +33,6 @@ def test_times_are_realistic_and_ordered():
                 continue
             assert plan.check_in.date() == day
             assert 8 <= plan.check_in.hour <= 9
-            if plan.check_out is not None:
-                assert plan.check_out > plan.check_in
-                assert 17 <= plan.check_out.hour <= 18
 
 
 def test_mix_of_on_time_and_late():

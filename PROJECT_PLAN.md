@@ -10,7 +10,7 @@ A **real, deployed web app** (public URL, HTTPS) for one demo company, with two 
 
 ### User view (employees, public)
 1. **Register:** face with a live video liveness check (look straight, blink, turn left, turn right), then a form (name, department, position, phone). Saved automatically to **Supabase**.
-2. **Scan:** a short liveness check. The system recognizes them and logs **check-in / check-out**.
+2. **Scan:** a short liveness check. The system recognizes them and logs a **check-in** (one per day; no check-out).
 3. **Attendance list:** read-only. They can see that they are on today's list. They can't edit anything or use the AI.
 4. **Remove my data:** face-verified, wipes their face data from the database and storage.
 
@@ -27,7 +27,7 @@ Portfolio visitors can press **"Try owner view"** to see the dashboard and AI wi
 | Liveness video (in the browser) | MediaPipe Face Landmarker: blink + head-turn detection |
 | Face detection + matching (on the server) | OpenCV YuNet (detect) + SFace (128-number face vector) |
 | Supabase | Auth (owner sign-in), Postgres + pgvector, private Storage bucket for thumbnails |
-| Attendance rules | First scan of the day = check-in (on time / late); later scans = check-out |
+| Attendance rules | Check-in only: first scan of the day = check-in (on time / late); later scans that day record nothing ("already checked in at …"). No check-out |
 | User attendance list | Read-only, no photos, no phone numbers |
 | Owner dashboard | Stats, today's list with photos, 7-day chart, department table, per-person history |
 | AI assistant (owner only) | Groq tool-calling with 6 read-only tools, English + Burmese |
@@ -59,9 +59,8 @@ Google Sheet sync, QR codes, MiniFASNet anti-spoof, multiple companies, admin ro
 | Face models | YuNet (0.2 MB) + SFace (38.7 MB) ONNX files committed in `backend/models/` |
 | MediaPipe model | Self-hosted in `frontend/public/mediapipe/` |
 | Company | One fixed demo company. Departments: Engineering, Sales, Marketing, HR, Finance, Operations, Other |
-| Time zone | `Asia/Yangon` |
+| Time zone | `Asia/Bangkok` (Thailand time, UTC+7) |
 | Work start / grace | 09:00, 10 minutes grace (after 09:10 = late) |
-| Scan cooldown | 60 s |
 | Match threshold | SFace cosine similarity ≥ 0.363 (OpenCV's recommended value) |
 | Data retention | Real users auto-deleted **7 days** after registration; sample data refreshed daily |
 | Cost | $0/month |
@@ -83,9 +82,8 @@ All tunable values live in environment variables (section 3).
 | `OPENROUTER_API_KEY` | backend | optional backup, **secret** |
 | `ASSISTANT_MODEL` | backend | `openai/gpt-oss-120b` |
 | `ASSISTANT_FALLBACK_MODEL` | backend | an OpenRouter free model |
-| `TIMEZONE` | backend | `Asia/Yangon` |
+| `TIMEZONE` | backend | `Asia/Bangkok` (frontend: `lib/time.ts`; database view: `schema.sql`) |
 | `WORK_START` / `GRACE_MINUTES` | backend | `09:00` / `10` |
-| `SCAN_COOLDOWN_SECONDS` | backend | `60` |
 | `MATCH_THRESHOLD` | backend | `0.363` |
 | `RETENTION_DAYS` | backend | `7` |
 | `MAX_EMPLOYEES` | backend | `200` |
@@ -165,8 +163,8 @@ Backend (`/api/health` loads both models), models committed, Next.js frontend wi
 **You check:** `try_face.py` on your webcam shows high similarity between your own frames (~0.6–0.9); `pytest` passes.
 
 ### Step 5 · Data layer, attendance rules, sample data
-**Build:** `db.py` (create, match, duplicate check, attendance, daily view, delete one, wipe real users, cleanup, rate-limit counter); `attendance.py` (check-in / check-out / late / cooldown in Asia/Yangon); `scripts/seed_sample.py` (12 "Golden Lotus Trading" sample employees, 7 days of realistic attendance).
-**You check:** `try_db.py` creates, matches and deletes a fake person in Supabase. The seed shows 12 sample people with history. Tests pass (08:55 → on time, 09:11 → late, +30 s → cooldown, afternoon → check-out).
+**Build:** `db.py` (create, match, duplicate check, attendance, daily view, delete one, wipe real users, cleanup, rate-limit counter); `attendance.py` (check-in only, on time / late, in Asia/Bangkok); `scripts/seed_sample.py` (12 "Golden Lotus Trading" sample employees, 7 days of realistic attendance).
+**You check:** `try_db.py` creates, matches and deletes a fake person in Supabase. The seed shows 12 sample people with history. Tests pass (08:55 → on time, 09:11 → late, any later scan that day → already checked in).
 
 ### Step 6 · Owner sign-in + roles
 **Build:** `auth.py`: verify the Supabase JWT, check `OWNER_EMAILS` → `owner`; signed `demo_viewer` sessions; FastAPI dependencies `require_owner_view` and `require_owner`. Frontend Supabase client for sign-in.
@@ -186,8 +184,8 @@ Backend (`/api/health` loads both models), models committed, Next.js frontend wi
 **You check:** register yourself; row + thumbnail appear in Supabase; a second try says "already registered as …".
 
 ### Step 10 · User view: Scan page
-**Build:** `/scan`: ready → liveness → result card (welcome / late / goodbye / already recorded / unknown) → auto-reset, with a link to the attendance list.
-**You check:** all five result cases appear correctly, with Yangon times.
+**Build:** `/scan`: ready → liveness → result card (on time / late / already checked in / unknown) → auto-reset, with a link to the attendance list.
+**You check:** all four result cases appear correctly, with Thailand times.
 
 ### Step 11 · User view: Attendance list + Remove my data
 **Build:** `/attendance`: read-only table (name, department, in, out, status; "Sample" tag), auto-refresh. 🗑 Remove my data: face verify → "This is you: …" → confirm → deleted. Home page links updated.
@@ -229,7 +227,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 8 | Liveness video component | ✅ | `LivenessCapture` + `/liveness-test`. 11 logic tests. Tested by you on webcam |
 | 9 | User view: Register | ✅ | Tested by you |
 | 10 | User view: Scan | ✅ | Tested by you |
-| 11 | User view: Attendance list + remove my data | 👀 | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both |
+| 11 | User view: Attendance list + remove my data | 👀 | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both. **Change (17 Dec):** check-in only, Thailand time (`supabase/migrations/002_checkin_only_bangkok.sql`) |
 | 12 | Owner view: Dashboard | ⬜ | |
 | 13 | Owner view: AI assistant | ⬜ | You: free Groq API key |
 | 14 | Privacy, cleanup, hardening | ⬜ | |

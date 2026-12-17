@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ApiError, apiFetch } from "@/lib/api";
+import { TIMEZONE_LABEL, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type Employee = {
@@ -26,37 +27,21 @@ type ScanResult =
   | { matched: false; reason: string; message: string }
   | {
       matched: true;
-      cooldown: true;
+      already_checked_in: boolean; // true: an earlier check-in today, nothing new recorded
       employee: Employee;
-      last_event_type: "check_in" | "check_out";
-      last_time: string;
-    }
-  | {
-      matched: true;
-      cooldown: false;
-      employee: Employee;
-      event_type: "check_in" | "check_out";
-      status: "on_time" | "late" | null;
-      time: string;
+      status: "on_time" | "late";
+      time: string; // the check-in time
     };
 
 type Stage = "ready" | "camera" | "sending" | "result" | "failed";
 
 const RESET_SECONDS = 8;
 
-const timeFmt = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Yangon",
-});
-const yangonTime = (iso: string) => timeFmt.format(new Date(iso));
-
-type Tone = "good" | "warn" | "info" | "neutral" | "bad";
+type Tone = "good" | "warn" | "neutral" | "bad";
 
 const toneClass: Record<Tone, string> = {
   good: "border-emerald-500/40 bg-emerald-500/10",
   warn: "border-amber-500/40 bg-amber-500/10",
-  info: "border-sky-500/40 bg-sky-500/10",
   neutral: "",
   bad: "border-destructive/40 bg-destructive/10",
 };
@@ -75,22 +60,12 @@ function describe(r: ScanResult): {
     };
   }
   const name = r.employee.full_name;
-  if (r.cooldown) {
-    const what = r.last_event_type === "check_in" ? "check-in" : "check-out";
+  const at = formatTime(r.time);
+  if (r.already_checked_in) {
     return {
       tone: "neutral",
-      title: `Already recorded, ${name}`,
-      detail: `Your ${what} at ${yangonTime(r.last_time)} is saved. Scan again after a minute to ${
-        r.last_event_type === "check_in" ? "check out" : "update your check-out"
-      }.`,
-    };
-  }
-  const at = yangonTime(r.time);
-  if (r.event_type === "check_out") {
-    return {
-      tone: "info",
-      title: `Goodbye, ${name}! 👋`,
-      detail: `Checked out at ${at}.`,
+      title: `Already checked in, ${name}`,
+      detail: `You checked in today at ${at} (${r.status === "late" ? "late" : "on time"}). See you tomorrow!`,
     };
   }
   if (r.status === "late") {
@@ -182,10 +157,10 @@ export default function ScanPage() {
       {stage === "ready" && (
         <Card>
           <CardHeader>
-            <CardTitle>Check in or out</CardTitle>
+            <CardTitle>Check in</CardTitle>
             <CardDescription>
-              Look at the camera and blink. Your first scan today checks you in;
-              a later scan checks you out. On time until 09:10 (Yangon time).
+              Look at the camera and blink. One check-in per day; on time until
+              09:10 ({TIMEZONE_LABEL}).
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">

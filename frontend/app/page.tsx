@@ -1,7 +1,12 @@
 import Link from "next/link";
 
 import { BackendStatus } from "@/components/backend-status";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 // Pages from steps after this one show a "coming soon" note.
 const BUILT_UP_TO = 11;
@@ -16,7 +21,7 @@ const pages = [
   {
     href: "/scan",
     title: "Scan",
-    description: "Scan your face to check in or check out.",
+    description: "Scan your face to check in.",
     step: 10,
   },
   {
@@ -28,7 +33,8 @@ const pages = [
   {
     href: "/owner",
     title: "Owner view",
-    description: "Dashboard and AI assistant (sign in, or try as a demo viewer).",
+    description:
+      "Dashboard and AI assistant (sign in, or try as a demo viewer).",
     step: 12,
   },
 ];
@@ -40,8 +46,8 @@ export default function Home() {
         <p className="text-sm font-medium text-muted-foreground">Demo</p>
         <h1 className="text-4xl font-semibold tracking-tight">K-Era FaceLog</h1>
         <p className="text-lg text-muted-foreground">
-          Face-recognition attendance with a liveness check. Register once, scan to check in, and
-          see yourself on the attendance list.
+          Face-recognition attendance with a liveness check. Register once, scan
+          to check in, and see yourself on the attendance list.
         </p>
       </header>
 
@@ -53,7 +59,9 @@ export default function Home() {
                 <CardTitle>{p.title}</CardTitle>
                 <CardDescription>{p.description}</CardDescription>
                 {p.step > BUILT_UP_TO && (
-                  <p className="pt-2 text-xs text-muted-foreground">Coming in step {p.step}</p>
+                  <p className="pt-2 text-xs text-muted-foreground">
+                    Coming in step {p.step}
+                  </p>
                 )}
               </CardHeader>
             </Card>
@@ -64,8 +72,8 @@ export default function Home() {
       <footer className="mt-auto flex flex-col gap-2 text-sm text-muted-foreground">
         <BackendStatus />
         <p>
-          Demo data (face vector, thumbnail, info) is deleted automatically after 7 days. No video
-          is stored.
+          Demo data (face vector, thumbnail, info) is deleted automatically
+          after 7 days. No video is stored.
         </p>
       </footer>
     </main>

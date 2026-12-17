@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api";
@@ -25,7 +31,11 @@ export default function OwnerLoginPage() {
       await action();
       router.replace("/owner");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
       setBusy(null);
     }
   }
@@ -39,7 +49,9 @@ export default function OwnerLoginPage() {
       <Card>
         <CardHeader>
           <CardTitle>Owner sign-in</CardTitle>
-          <CardDescription>Dashboard and AI assistant for the company owner.</CardDescription>
+          <CardDescription>
+            Dashboard and AI assistant for the company owner.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -87,8 +99,8 @@ export default function OwnerLoginPage() {
         <CardHeader>
           <CardTitle className="text-base">Just looking?</CardTitle>
           <CardDescription>
-            Try the owner view with sample data. No account needed. You can look and ask the AI,
-            but not delete anything. The session lasts 2 hours.
+            Try the owner view with sample data. No account needed. You can look
+            and ask the AI, but not delete anything. The session lasts 2 hours.
           </CardDescription>
         </CardHeader>
         <CardContent>

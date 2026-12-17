@@ -27,7 +27,6 @@ class SamplePerson:
     position: str
     late_chance: float  # chance of a late check-in on a work day
     absent_chance: float = 0.04
-    forget_checkout_chance: float = 0.05
 
 
 SAMPLE_PEOPLE: list[SamplePerson] = [
@@ -49,7 +48,6 @@ SAMPLE_PEOPLE: list[SamplePerson] = [
 @dataclass(frozen=True)
 class PlannedDay:
     check_in: datetime | None
-    check_out: datetime | None
 
 
 def _at(day: date, seconds_after_midnight: int) -> datetime:
@@ -57,20 +55,17 @@ def _at(day: date, seconds_after_midnight: int) -> datetime:
 
 
 def plan_day(person: SamplePerson, day: date) -> PlannedDay:
-    """The person's check-in/out on a local date (Mon–Fri only). Deterministic."""
+    """The person's check-in on a local date (Mon–Fri only). Deterministic."""
     if day.weekday() >= 5:
-        return PlannedDay(None, None)
+        return PlannedDay(None)
     rng = random.Random(f"{person.full_name}|{day.isoformat()}")
     if rng.random() < person.absent_chance:
-        return PlannedDay(None, None)
+        return PlannedDay(None)
     if rng.random() < person.late_chance:
         arrive = rng.randint(9 * 3600 + 11 * 60, 9 * 3600 + 55 * 60)  # 09:11–09:55
     else:
         arrive = rng.randint(8 * 3600 + 25 * 60, 9 * 3600 + 8 * 60)  # 08:25–09:08
-    check_out = None
-    if rng.random() >= person.forget_checkout_chance:
-        check_out = _at(day, rng.randint(17 * 3600, 18 * 3600 + 30 * 60))  # 17:00–18:30
-    return PlannedDay(_at(day, arrive), check_out)
+    return PlannedDay(_at(day, arrive))
 
 
 def ensure_sample_employees() -> dict[str, str]:
@@ -120,7 +115,8 @@ def sync_sample_attendance(now: datetime | None = None) -> dict[str, int]:
 
     existing = (
         client.table("attendance")
-        .select("employee_id, event_type, created_at")
+        .select("employee_id, created_at")
+        .eq("event_type", "check_in")
         .in_("employee_id", sample_ids)
         .gte("created_at", window_start.isoformat())
         .lt("created_at", window_end.isoformat())
@@ -128,8 +124,7 @@ def sync_sample_attendance(now: datetime | None = None) -> dict[str, int]:
         .data
     )
     have = {
-        (r["employee_id"], r["event_type"], local_date(datetime.fromisoformat(r["created_at"])))
-        for r in existing
+        (r["employee_id"], local_date(datetime.fromisoformat(r["created_at"]))) for r in existing
     }
 
     rows = []
@@ -138,18 +133,17 @@ def sync_sample_attendance(now: datetime | None = None) -> dict[str, int]:
         for offset in range(WINDOW_DAYS):
             day = first_day + timedelta(days=offset)
             plan = plan_day(person, day)
-            events = [("check_in", plan.check_in), ("check_out", plan.check_out)]
-            for event_type, at in events:
-                if at is None or at > moment or (emp_id, event_type, day) in have:
-                    continue
-                rows.append(
-                    {
-                        "employee_id": emp_id,
-                        "event_type": event_type,
-                        "status": check_in_status(at) if event_type == "check_in" else None,
-                        "created_at": at.isoformat(),
-                    }
-                )
+            at = plan.check_in
+            if at is None or at > moment or (emp_id, day) in have:
+                continue
+            rows.append(
+                {
+                    "employee_id": emp_id,
+                    "event_type": "check_in",
+                    "status": check_in_status(at),
+                    "created_at": at.isoformat(),
+                }
+            )
     if rows:
         client.table("attendance").insert(rows).execute()
     return {"inserted": len(rows), "deleted_old": len(old), "sample_people": len(ids)}

@@ -34,12 +34,13 @@ create table if not exists public.employees (
 create table if not exists public.attendance (
   id           uuid primary key default gen_random_uuid(),
   employee_id  uuid not null references public.employees (id) on delete cascade,
-  event_type   text not null check (event_type in ('check_in', 'check_out')),
+  event_type   text not null default 'check_in'
+               constraint attendance_event_type_check check (event_type = 'check_in'),
   status       text check (status in ('on_time', 'late')),
   similarity   real,
   created_at   timestamptz not null default now(),
-  -- check-ins always have a status, check-outs never do
-  constraint attendance_status_matches_event check ((event_type = 'check_in') = (status is not null))
+  -- only check-ins are recorded, and every check-in has a status
+  constraint attendance_status_matches_event check (status is not null)
 );
 
 create index if not exists attendance_employee_time_idx
@@ -74,24 +75,23 @@ grant select, insert, update, delete
   to service_role;
 
 -- ---------------------------------------------------------------------------
--- 4. View: one row per employee per day (Asia/Yangon date)
+-- 4. View: one row per employee per day (Asia/Bangkok date)
 --    Used by both dashboards and every AI assistant tool.
 --    security_invoker = true makes the view respect RLS of the caller.
 --    The time zone matches the backend's TIMEZONE setting.
 -- ---------------------------------------------------------------------------
-create or replace view public.daily_attendance
+drop view if exists public.daily_attendance;
+create view public.daily_attendance
 with (security_invoker = true) as
 select
-  (a.created_at at time zone 'Asia/Yangon')::date                     as day,
+  (a.created_at at time zone 'Asia/Bangkok')::date                    as day,
   e.id                                                                as employee_id,
   e.full_name,
   e.department,
   e.position,
   e.is_sample,
-  min(a.created_at) filter (where a.event_type = 'check_in')          as check_in,
-  max(a.created_at) filter (where a.event_type = 'check_out')         as check_out,
-  (array_agg(a.status order by a.created_at)
-     filter (where a.event_type = 'check_in'))[1]                     as status
+  min(a.created_at)                                                   as check_in,
+  (array_agg(a.status order by a.created_at))[1]                      as status
 from public.attendance a
 join public.employees e on e.id = a.employee_id
 group by 1, e.id;

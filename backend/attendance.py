@@ -1,10 +1,11 @@
 """Attendance rules (pure functions, no database).
 
-    no event yet today                  -> check_in  (on_time until WORK_START + GRACE, else late)
-    last event < SCAN_COOLDOWN ago      -> cooldown  (nothing is recorded)
-    otherwise                           -> check_out (every later scan updates the check-out time)
+Only check-ins are recorded:
 
-"Today" is the calendar day in the company time zone (Asia/Yangon by default).
+    no check-in yet today   -> check_in  (on_time until WORK_START + GRACE, else late)
+    already checked in      -> already   (nothing is recorded; show the earlier time)
+
+"Today" is the calendar day in the company time zone (Asia/Bangkok by default).
 """
 
 from __future__ import annotations
@@ -16,15 +17,15 @@ from zoneinfo import ZoneInfo
 
 from config import settings
 
-Action = Literal["check_in", "check_out", "cooldown"]
+Action = Literal["check_in", "already"]
 Status = Literal["on_time", "late"]
 
 
 @dataclass(frozen=True)
 class Decision:
     action: Action
-    status: Status | None  # only for check_in
-    last_time: datetime | None  # the previous event, for "Already recorded at …"
+    status: Status | None  # only for a new check_in
+    last_time: datetime | None  # today's earlier check-in, for "Already checked in at …"
 
 
 def tz() -> ZoneInfo:
@@ -57,16 +58,13 @@ def check_in_status(moment: datetime) -> Status:
     return "late" if local > late_after() else "on_time"
 
 
-def decide(last_event_today: datetime | None, now: datetime) -> Decision:
+def decide(check_in_today: datetime | None, now: datetime) -> Decision:
     """What a successful face scan at `now` should record.
 
-    `last_event_today` is the time of this person's latest attendance event on the
-    same local day (None if they haven't scanned today).
+    `check_in_today` is this person's check-in time on the same local day, or None.
     """
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
-    if last_event_today is None:
+    if check_in_today is None:
         return Decision("check_in", check_in_status(now), None)
-    if now - last_event_today < timedelta(seconds=settings.scan_cooldown_seconds):
-        return Decision("cooldown", None, last_event_today)
-    return Decision("check_out", None, last_event_today)
+    return Decision("already", None, check_in_today)

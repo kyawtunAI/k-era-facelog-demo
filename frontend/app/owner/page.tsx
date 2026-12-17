@@ -6,7 +6,12 @@ import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { type Me, getMe, signOut } from "@/lib/owner-session";
 
 export default function OwnerPage() {
@@ -17,7 +22,9 @@ export default function OwnerPage() {
   useEffect(() => {
     getMe()
       .then((who) => (who ? setMe(who) : router.replace("/owner/login")))
-      .catch(() => setError("Couldn't check your session. Please sign in again."));
+      .catch(() =>
+        setError("Couldn't check your session. Please sign in again."),
+      );
   }, [router]);
 
   if (error) {
@@ -51,7 +58,8 @@ export default function OwnerPage() {
               </>
             ) : (
               <>
-                <Badge variant="secondary">Demo viewer</Badge> view only, deleting is disabled
+                <Badge variant="secondary">Demo viewer</Badge> view only,
+                deleting is disabled
               </>
             )}
           </p>
@@ -71,13 +79,17 @@ export default function OwnerPage() {
         <Card>
           <CardHeader>
             <CardTitle>Dashboard</CardTitle>
-            <CardDescription>Who is in, late or not arrived, with history. Coming in step 12.</CardDescription>
+            <CardDescription>
+              Who is in, late or not arrived, with history. Coming in step 12.
+            </CardDescription>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>AI assistant</CardTitle>
-            <CardDescription>Ask about attendance in English or Burmese. Coming in step 13.</CardDescription>
+            <CardDescription>
+              Ask about attendance in English or Burmese. Coming in step 13.
+            </CardDescription>
           </CardHeader>
         </Card>
       </div>

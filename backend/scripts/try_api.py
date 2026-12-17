@@ -65,9 +65,9 @@ def main() -> None:
         check("same face again is duplicate", r.status_code == 409)
 
         r = c.post("/api/scan", files=frames("meir_b", False)).json()
-        check("scan → check-in", r.get("event_type") == "check_in", f"{r.get('status')}")
+        check("scan → check-in", r.get("already_checked_in") is False, str(r.get("status")))
         r = c.post("/api/scan", files=frames("meir_b", False)).json()
-        check("scan again → cooldown", r.get("cooldown") is True)
+        check("scan again → already checked in", r.get("already_checked_in") is True)
         r = c.post("/api/scan", files=frames("chawla", False)).json()
         check("stranger → not matched", r.get("matched") is False)
 

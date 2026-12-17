@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import cv2
 import numpy as np
@@ -72,14 +72,14 @@ class FakeDb:
             self.delete_employee(k)
         return len(real)
 
-    def last_event_on(self, emp_id, day):
+    def check_in_on(self, emp_id, day):
         mine = [e for e in self.events if e["employee_id"] == emp_id]
-        return mine[-1] if mine else None
+        return mine[0] if mine else None
 
-    def add_attendance(self, emp_id, event_type, status, similarity, at=None):
+    def add_check_in(self, emp_id, status, similarity, at=None):
         row = {
             "employee_id": emp_id,
-            "event_type": event_type,
+            "event_type": "check_in",
             "status": status,
             "created_at": (at or now_utc()).isoformat(),
         }
@@ -91,7 +91,6 @@ class FakeDb:
         for e in self.employees.values():
             mine = [ev for ev in self.events if ev["employee_id"] == e["id"]]
             ins = [ev for ev in mine if ev["event_type"] == "check_in"]
-            outs = [ev for ev in mine if ev["event_type"] == "check_out"]
             rows.append(
                 {
                     "employee_id": e["id"],
@@ -101,7 +100,6 @@ class FakeDb:
                     "is_sample": e["is_sample"],
                     "photo_path": e["photo_path"],
                     "check_in": ins[0]["created_at"] if ins else None,
-                    "check_out": outs[-1]["created_at"] if outs else None,
                     "status": ins[0]["status"] if ins else "not_arrived",
                 }
             )
@@ -175,7 +173,7 @@ def demo_headers() -> dict:
 def test_config_lists_departments():
     body = client.get("/api/config").json()
     assert "Engineering" in body["departments"]
-    assert body["timezone"] == "Asia/Yangon"
+    assert body["timezone"] == "Asia/Bangkok"
 
 
 # --- faces/check and register --------------------------------------------------------
@@ -279,24 +277,23 @@ def test_scan_unknown_face():
     assert res.json()["reason"] == "unknown_face"
 
 
-def test_scan_check_in_cooldown_then_check_out(monkeypatch):
+def test_scan_check_in_then_already_checked_in(fake, monkeypatch):
     register("meir_a")
     scan = files(live_like(load("meir_b"))[:2])  # a different photo of the same person
 
+    morning = datetime(2026, 12, 15, 1, 55, tzinfo=UTC)  # 08:55 in Bangkok
+    monkeypatch.setattr(routes_public, "now_utc", lambda: morning)
     first = client.post("/api/scan", files=scan).json()
-    assert first["matched"] and first["event_type"] == "check_in"
-    assert first["status"] in ("on_time", "late")
+    assert first["matched"] and first["already_checked_in"] is False
+    assert first["status"] == "on_time"
     assert first["employee"]["full_name"] == "Ko Test"
 
-    again = client.post("/api/scan", files=scan).json()
-    assert again["cooldown"] is True and again["last_event_type"] == "check_in"
-
-    later = now_utc() + timedelta(minutes=5)
-    if local_date(later) != local_date(now_utc()):
-        pytest.skip("too close to midnight in Yangon")
+    later = morning + timedelta(hours=8)  # 16:55, same day
     monkeypatch.setattr(routes_public, "now_utc", lambda: later)
-    out = client.post("/api/scan", files=scan).json()
-    assert out["event_type"] == "check_out" and out["status"] is None
+    again = client.post("/api/scan", files=scan).json()
+    assert again["already_checked_in"] is True
+    assert again["time"] == first["time"] and again["status"] == first["status"]
+    assert len(fake.events) == 1  # nothing new recorded
 
 
 def test_scan_needs_two_frames():
@@ -312,7 +309,7 @@ def test_today_list_hides_private_fields():
     body = client.get("/api/attendance/today").json()
     assert body["summary"]["registered"] == 1
     row = body["rows"][0]
-    assert set(row) == {"full_name", "department", "check_in", "check_out", "status", "is_sample"}
+    assert set(row) == {"full_name", "department", "check_in", "status", "is_sample"}
 
 
 # --- remove my data ----------------------------------------------------------------

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
+import { TIMEZONE_LABEL, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type Status = "on_time" | "late" | "not_arrived";
@@ -14,7 +15,6 @@ type Row = {
   full_name: string;
   department: string;
   check_in: string | null;
-  check_out: string | null;
   status: Status;
   is_sample: boolean;
 };
@@ -28,18 +28,12 @@ type Today = {
     on_time: number;
     late: number;
     not_arrived: number;
-    checked_out: number;
   };
   rows: Row[];
 };
 
 const REFRESH_MS = 30_000;
 
-const timeFmt = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Yangon",
-});
 const dateFmt = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "full",
   timeZone: "UTC",
@@ -130,7 +124,7 @@ export default function AttendancePage() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {data ? dateFmt.format(new Date(`${data.date}T00:00:00Z`)) : "…"} ·
-            Yangon time · on time until 09:10
+            {TIMEZONE_LABEL} · on time until 09:10
           </p>
         </div>
         <Button
@@ -175,7 +169,7 @@ export default function AttendancePage() {
         </label>
         <span aria-live="polite">
           {updatedAt
-            ? `Updated ${timeFmt.format(updatedAt)} · refreshes every 30 s`
+            ? `Updated ${formatTime(updatedAt)} · refreshes every 30 s`
             : "Loading…"}
         </span>
       </div>
@@ -195,8 +189,7 @@ export default function AttendancePage() {
             <tr>
               <th className="px-3 py-2 font-medium">Name</th>
               <th className="px-3 py-2 font-medium">Department</th>
-              <th className="px-3 py-2 font-medium">In</th>
-              <th className="px-3 py-2 font-medium">Out</th>
+              <th className="px-3 py-2 font-medium">Check-in</th>
               <th className="px-3 py-2 font-medium">Status</th>
             </tr>
           </thead>
@@ -216,10 +209,7 @@ export default function AttendancePage() {
                 </td>
                 <td className="px-3 py-2">{r.department}</td>
                 <td className="px-3 py-2 tabular-nums">
-                  {r.check_in ? timeFmt.format(new Date(r.check_in)) : "–"}
-                </td>
-                <td className="px-3 py-2 tabular-nums">
-                  {r.check_out ? timeFmt.format(new Date(r.check_out)) : "–"}
+                  {r.check_in ? formatTime(r.check_in) : "–"}
                 </td>
                 <td className="px-3 py-2">
                   <span
@@ -236,7 +226,7 @@ export default function AttendancePage() {
             {data && rows.length === 0 && (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={4}
                   className="px-3 py-8 text-center text-muted-foreground"
                 >
                   Nobody registered yet.{" "}

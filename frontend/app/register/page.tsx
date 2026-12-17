@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, apiFetch } from "@/lib/api";
+import { formatDate } from "@/lib/time";
 
 type Stage =
   | "intro"
@@ -52,12 +53,8 @@ function framesForm(frames: Blob[]): FormData {
   return body;
 }
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "in 7 days";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "long",
-    timeZone: "Asia/Yangon",
-  }).format(new Date(iso));
+function deletionDate(iso: string | null): string {
+  return iso ? formatDate(iso) : "in 7 days";
 }
 
 export default function RegisterPage() {
@@ -327,7 +324,8 @@ export default function RegisterPage() {
             </CardTitle>
             <CardDescription>
               You&apos;re registered in {result.employee.department}. Your data
-              will be deleted automatically on {formatDate(result.expires_at)}.
+              will be deleted automatically on {deletionDate(result.expires_at)}
+              .
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">

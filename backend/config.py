@@ -36,10 +36,9 @@ class Settings:
     token_secret: str = os.getenv("TOKEN_SECRET", "")
 
     # Attendance rules
-    timezone: str = os.getenv("TIMEZONE", "Asia/Yangon")
+    timezone: str = os.getenv("TIMEZONE", "Asia/Bangkok")
     work_start: str = os.getenv("WORK_START", "09:00")
     grace_minutes: int = int(os.getenv("GRACE_MINUTES", "10"))
-    scan_cooldown_seconds: int = int(os.getenv("SCAN_COOLDOWN_SECONDS", "60"))
 
     # Face matching
     match_threshold: float = float(os.getenv("MATCH_THRESHOLD", "0.363"))

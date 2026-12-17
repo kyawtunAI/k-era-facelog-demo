@@ -48,7 +48,7 @@ The demo has **one company** and two views.
                ▼
 ┌──────────────────────────── FastAPI on Vercel (Python) ────────────────────────────┐
 │  face_service.py   YuNet → 1 face/frame → align → SFace → 128-d vector             │
-│  attendance.py     check-in / check-out / late / cooldown                          │
+│  attendance.py     check-in only: on time / late / already checked in             │
 │  auth.py           verifies Supabase JWT (owner) or signed demo session (viewer)   │
 │  assistant/        tool-calling loop + 6 read-only tools  ──► Groq (OpenRouter     │
 │                                                              as backup)            │
@@ -128,7 +128,7 @@ k-era-facelog-demo/
 |---|---|---|
 | id | uuid PK | |
 | employee_id | uuid FK → employees.id | **ON DELETE CASCADE** |
-| event_type | text | `check_in` / `check_out` |
+| event_type | text | always `check_in` (check-in only) |
 | status | text | `on_time` / `late` (check-in only) |
 | similarity | real | match score (null for samples) |
 | created_at | timestamptz | `now()` |
@@ -141,7 +141,7 @@ k-era-facelog-demo/
 | count | int | |
 
 ### View `daily_attendance`
-One row per employee per day (Asia/Yangon date): `date, employee_id, full_name, department, position, check_in, check_out, status, is_sample`. Used by both dashboards and every AI tool, so the AI never sees raw tables.
+One row per employee per day (Asia/Bangkok date): `day, employee_id, full_name, department, position, check_in, status, is_sample`. Used by both dashboards and every AI tool, so the AI never sees raw tables.
 
 ### Function `match_face(query vector(128), min_similarity float)`
 Returns the closest **non-sample** employee (`id, full_name, department, position, similarity`), where `similarity = 1 - (face_embedding <=> query)`, only if it is ≥ `min_similarity`.
@@ -164,8 +164,8 @@ Every error is `{"detail": {"reason", "message", ...}}`: `reason` is a stable co
 | GET | `/api/config` | – | `{departments, timezone, work_start, grace_minutes, retention_days}` |
 | POST | `/api/faces/check` | multipart `frames[]` (3–5) | `{ok:true}`, or error 422 `{reason}` / 409 `duplicate_face` + `duplicate_of` |
 | POST | `/api/register` | multipart `frames[]` + `full_name, department, position, phone, consent=true` | `{employee}` (public fields) |
-| POST | `/api/scan` | multipart `frames[]` (2–3) | `{matched:true, employee, event_type, status, time}` / `{matched:true, cooldown:true, last_time}` / `{matched:false, reason}` |
-| GET | `/api/attendance/today` | – | rows: `full_name, department, check_in, check_out, status, is_sample` (no photos, no phone) |
+| POST | `/api/scan` | multipart `frames[]` (2–3) | `{matched:true, already_checked_in:false, employee, status, time}` / `{matched:true, already_checked_in:true, employee, status, time}` (earlier check-in) / `{matched:false, reason}` |
+| GET | `/api/attendance/today` | – | rows: `full_name, department, check_in, status, is_sample` (no photos, no phone) |
 | POST | `/api/me/identify` | multipart `frames[]` (2–3) | `{employee, delete_token}` (signed, 2 min) |
 | DELETE | `/api/me` | `{delete_token}` | `{deleted:true}`: row, vector, attendance, thumbnail |
 
@@ -206,9 +206,8 @@ Every error is `{"detail": {"reason", "message", ...}}`: `reason` is a stable co
 /scan → <LivenessCapture mode="scan">  one random step (blink OR turn) + look straight (8 s)
   → POST /api/scan → match_face()
        no match                  → "Unknown face, please register"
-       < 60 s since last event   → "Already recorded at 8:52 AM"
-       first event today         → check_in (on_time if ≤ 09:10, else late)
-       otherwise                 → check_out
+       first scan today          → check_in (on_time if ≤ 09:10 Thailand time, else late)
+       already checked in today  → "Already checked in at 08:52" (nothing recorded)
   → result card for 5 s → "See today's attendance" link
 ```
 
@@ -269,7 +268,7 @@ Owner question ─► /api/owner/assistant ─► LLM chooses tool(s) ─► Pyt
 | Tool | Arguments | Returns |
 |---|---|---|
 | `get_today_summary` | – | registered, present, late, not arrived, checked out |
-| `list_people` | `status` (present / late / not_arrived / checked_out), `date` | names, departments, times |
+| `list_people` | `status` (present / late / not_arrived), `date` | names, departments, times |
 | `find_employee` | `name` | best matches (handles misspelling and Burmese/English name variants) |
 | `get_person_attendance` | `name`, `from`, `to` | day-by-day in/out/status |
 | `get_department_stats` | `department?`, `from`, `to` | attendance and late rate per department |
@@ -284,7 +283,7 @@ Data range is the last 7 days (that is all the demo keeps).
 | Backup | OpenRouter free model, used if Groq errors or is rate-limited |
 | Loop | Plain tool-calling loop in Python (max 4 tool rounds), no LangGraph (keeps the Vercel function small) |
 | Temperature | 0 |
-| System prompt | Today's date and time in Asia/Yangon; company rules (09:00 start, 10 min grace); "answer only from tool results; if there's no data, say so"; reply in the user's language (English or Burmese); keep answers short |
+| System prompt | Today's date and time in Asia/Bangkok; company rules (09:00 start, 10 min grace); "answer only from tool results; if there's no data, say so"; reply in the user's language (English or Burmese); keep answers short |
 | Limits | 5 questions/min per session, 20/day per demo viewer, 300/day total; max 6 turns of history |
 
 ### Evaluation

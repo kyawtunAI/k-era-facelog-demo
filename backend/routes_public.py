@@ -63,7 +63,6 @@ def summarize(rows: list[dict]) -> dict:
         "on_time": sum(r["status"] == "on_time" for r in rows),
         "late": sum(r["status"] == "late" for r in rows),
         "not_arrived": len(rows) - len(present),
-        "checked_out": sum(1 for r in rows if r["check_out"]),
     }
 
 
@@ -145,27 +144,26 @@ async def scan(request: Request, frames: Frames) -> dict:
         return {"matched": False, "reason": "unknown_face", "message": MESSAGES["unknown_face"]}
 
     now = now_utc()
-    last = db.last_event_on(match["id"], local_date(now))
-    last_time = None if last is None else datetime.fromisoformat(last["created_at"])
-    decision = decide(last_time, now)
+    earlier = db.check_in_on(match["id"], local_date(now))
+    earlier_time = None if earlier is None else datetime.fromisoformat(earlier["created_at"])
+    decision = decide(earlier_time, now)
     employee = public_employee(match)
     similarity = round(float(match["similarity"]), 3)
 
-    if decision.action == "cooldown":
+    if decision.action == "already":
         return {
             "matched": True,
-            "cooldown": True,
+            "already_checked_in": True,
             "employee": employee,
-            "last_event_type": last["event_type"],
-            "last_time": last["created_at"],
+            "status": earlier["status"],
+            "time": earlier["created_at"],
             "similarity": similarity,
         }
-    db.add_attendance(match["id"], decision.action, decision.status, similarity, at=now)
+    db.add_check_in(match["id"], decision.status, similarity, at=now)
     return {
         "matched": True,
-        "cooldown": False,
+        "already_checked_in": False,
         "employee": employee,
-        "event_type": decision.action,
         "status": decision.status,
         "time": now.isoformat(),
         "similarity": similarity,
@@ -183,7 +181,6 @@ def attendance_today() -> dict:
             "full_name": r["full_name"],
             "department": r["department"],
             "check_in": r["check_in"],
-            "check_out": r["check_out"],
             "status": r["status"],
             "is_sample": r["is_sample"],
         }

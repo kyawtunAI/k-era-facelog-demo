@@ -63,26 +63,19 @@ def main() -> int:
         now = now_utc()
         today = local_date(now)
         d1 = decide(None, now)
-        db.add_attendance(emp_id, d1.action, d1.status, 0.9, at=now)
+        db.add_check_in(emp_id, d1.status, 0.9, at=now)
         check("first scan → check-in", d1.action == "check_in", d1.status)
 
-        last = db.last_event_on(emp_id, today)
-        check(
-            "last event today is read back", last is not None and last["event_type"] == "check_in"
-        )
+        earlier = db.check_in_on(emp_id, today)
+        check("today's check-in is read back", earlier is not None)
 
-        d2 = decide(now, now + timedelta(seconds=20))
-        check("scan 20 s later → cooldown (nothing saved)", d2.action == "cooldown")
-
-        later = now + timedelta(minutes=2)
-        d3 = decide(now, later)
-        db.add_attendance(emp_id, d3.action, None, 0.9, at=later)
-        check("scan 2 min later → check-out", d3.action == "check_out")
+        d2 = decide(now, now + timedelta(hours=2))
+        check("later scan → already checked in (nothing saved)", d2.action == "already")
 
         row = next((r for r in db.day_overview(today) if r["employee_id"] == emp_id), None)
         check(
-            "today's overview shows check-in and check-out",
-            bool(row and row["check_in"] and row["check_out"] and row["status"] == d1.status),
+            "today's overview shows the check-in",
+            bool(row and row["check_in"] and row["status"] == d1.status),
             row["status"] if row else "missing",
         )
 

@@ -115,7 +115,6 @@ def owner_dashboard(
             "is_sample": r["is_sample"],
             "photo_url": urls.get(r.get("photo_path") or ""),
             "check_in": r["check_in"],
-            "check_out": r["check_out"],
             "status": r["status"],
         }
         for r in rows
@@ -147,7 +146,6 @@ def owner_employee_history(employee_id: UUID, viewer: OwnerView) -> dict:
             {
                 "date": d,
                 "check_in": r.get("check_in"),
-                "check_out": r.get("check_out"),
                 "status": r.get("status") or "not_arrived",
             }
         )

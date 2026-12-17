@@ -210,16 +210,18 @@ def photo_urls(paths: list[str]) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 
-def last_event_on(employee_id: str, day: date) -> dict | None:
+def check_in_on(employee_id: str, day: date) -> dict | None:
+    """This person's check-in on a local day, or None."""
     start, end = day_bounds_utc(day)
     rows = (
         get_client()
         .table("attendance")
-        .select("id, event_type, status, created_at")
+        .select("id, status, created_at")
         .eq("employee_id", employee_id)
+        .eq("event_type", "check_in")
         .gte("created_at", _iso(start))
         .lt("created_at", _iso(end))
-        .order("created_at", desc=True)
+        .order("created_at")
         .limit(1)
         .execute()
         .data
@@ -227,16 +229,15 @@ def last_event_on(employee_id: str, day: date) -> dict | None:
     return rows[0] if rows else None
 
 
-def add_attendance(
+def add_check_in(
     employee_id: str,
-    event_type: str,
-    status: str | None,
+    status: str,
     similarity: float | None,
     at: datetime | None = None,
 ) -> dict:
     row: dict[str, Any] = {
         "employee_id": employee_id,
-        "event_type": event_type,
+        "event_type": "check_in",
         "status": status,
         "similarity": similarity,
     }
@@ -256,7 +257,7 @@ def day_overview(day: date) -> list[dict]:
     """Every employee with their attendance on `day` (not_arrived if no check-in).
 
     Each row: employee_id, full_name, department, position, is_sample, photo_path,
-    check_in, check_out, status (on_time / late / not_arrived).
+    check_in, status (on_time / late / not_arrived).
     """
     by_id = {r["employee_id"]: r for r in daily_rows(day)}
     overview = []
@@ -271,7 +272,6 @@ def day_overview(day: date) -> list[dict]:
                 "is_sample": emp["is_sample"],
                 "photo_path": emp["photo_path"],
                 "check_in": row.get("check_in"),
-                "check_out": row.get("check_out"),
                 "status": row.get("status") or "not_arrived",
             }
         )
