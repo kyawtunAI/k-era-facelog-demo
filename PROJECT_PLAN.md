@@ -221,9 +221,9 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 2 | Supabase project + schema | ✅ | One project (`facelog-dev-demo`) for all environments; checker: all good |
 | 3 | Deploy test on Vercel | ✅ | Live: k-era-facelog.vercel.app (frontend), k-era-facelog-api-five.vercel.app (backend, sin1). Health ok via rewrite. First request after deploy 2.1 s, warm 0.3–0.6 s direct, ~1.0 s through the frontend rewrite (from Myanmar). Python bundle 279 MB, auto-optimized by Vercel. Pushes to main auto-deploy both projects. |
 | 4 | Face service | ✅ | 24 tests on NASA portraits (same 0.663, different 0.12–0.19). Real webcam: register range 0.28, frames 0.793 alike; scans 0.919 / 0.936 / 0.957 vs threshold 0.363. Face ~190–215 px at arm's length. Note: "turn right" barely moved (yaw +0.08), so the browser check must confirm each direction. |
-| 5 | Data layer, rules, sample data | 👀 | 41 unit tests pass. Live Supabase test (`try_db.py`): 15/15, nothing left behind. 12 sample people seeded with 106 events over 7 days (Mon–Fri, ~15% late, a few forgotten check-outs). |
+| 5 | Data layer, rules, sample data | ✅ | 41 unit tests pass. Live Supabase test (`try_db.py`): 15/15, nothing left behind. 12 sample people seeded with 106 events over 7 days (Mon–Fri, ~15% late, a few forgotten check-outs). |
 | 6 | Owner sign-in + roles | ✅ | Owner sign-in tested by you (live). Demo viewer: 2 h token, delete 403. Public sign-ups off; only OWNER_EMAILS accounts are owners |
-| 7 | API routes + security | 👀 | All public, owner and cron routes. 88 unit tests (fake DB, real face models). Live check `try_api.py` vs real Supabase: 20/20 locally and on the deployed site, cleans up. Register limit (5/h per network) seen working |
+| 7 | API routes + security | ✅ | All public, owner and cron routes. 88 unit tests (fake DB, real face models). Live check `try_api.py` vs real Supabase: 20/20 locally and on the deployed site, cleans up. Register limit (5/h per network) seen working |
 | 8 | Liveness video component | ✅ | `LivenessCapture` + `/liveness-test`. 11 logic tests. Tested by you on webcam |
 | 9 | User view: Register | ✅ | Tested by you |
 | 10 | User view: Scan | ✅ | Tested by you |
