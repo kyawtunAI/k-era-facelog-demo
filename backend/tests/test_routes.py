@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import cv2
 import numpy as np
@@ -397,3 +397,18 @@ def test_numpy_vectors_are_normalized():
     """Sanity check for FakeDb: stored vectors are unit length like the real ones."""
     vec = fs.process_frames(register_frames(), min_frames=3).embedding
     assert np.isclose(np.linalg.norm(vec), 1.0, atol=1e-3)
+
+
+def test_chart_counts_no_absences_on_weekends():
+    register()
+    chart = routes_owner.last_days_chart(date(2026, 12, 13))  # Mon 7th .. Sun 13th
+    by_day = {c["date"]: c for c in chart}
+    assert by_day["2026-12-11"] == {
+        "date": "2026-12-11",
+        "weekend": False,
+        "on_time": 0,
+        "late": 0,
+        "absent": 1,
+    }
+    assert by_day["2026-12-12"]["weekend"] and by_day["2026-12-12"]["absent"] == 0
+    assert by_day["2026-12-13"]["weekend"] and by_day["2026-12-13"]["absent"] == 0

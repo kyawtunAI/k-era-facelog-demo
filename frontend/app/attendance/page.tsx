@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import {
+  type Status,
+  STATUS_ORDER,
+  StatusPill,
+} from "@/components/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
 import { TIMEZONE_LABEL, formatTime } from "@/lib/time";
-import { cn } from "@/lib/utils";
-
-type Status = "on_time" | "late" | "not_arrived";
 
 type Row = {
   full_name: string;
@@ -38,23 +40,6 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "full",
   timeZone: "UTC",
 });
-
-const STATUS: Record<Status, { label: string; className: string }> = {
-  on_time: {
-    label: "On time",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  },
-  late: {
-    label: "Late",
-    className: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  },
-  not_arrived: {
-    label: "Not arrived",
-    className: "bg-muted text-muted-foreground",
-  },
-};
-
-const ORDER: Record<Status, number> = { on_time: 0, late: 0, not_arrived: 1 };
 
 export default function AttendancePage() {
   const [data, setData] = useState<Today | null>(null);
@@ -92,7 +77,7 @@ export default function AttendancePage() {
     const list = (data?.rows ?? []).filter((r) => showSamples || !r.is_sample);
     return [...list].sort(
       (a, b) =>
-        ORDER[a.status] - ORDER[b.status] ||
+        STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
         (a.check_in ?? "").localeCompare(b.check_in ?? "") ||
         a.full_name.localeCompare(b.full_name),
     );
@@ -212,14 +197,7 @@ export default function AttendancePage() {
                   {r.check_in ? formatTime(r.check_in) : "–"}
                 </td>
                 <td className="px-3 py-2">
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-xs font-medium",
-                      STATUS[r.status].className,
-                    )}
-                  >
-                    {STATUS[r.status].label}
-                  </span>
+                  <StatusPill status={r.status} />
                 </td>
               </tr>
             ))}

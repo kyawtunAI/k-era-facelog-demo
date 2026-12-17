@@ -21,7 +21,13 @@ const face = (o: Partial<Observation> = {}): Observation => ({
 });
 
 /** Feed the same observation every 50 ms for `ms`; collect captures. */
-function hold(s: LivenessState, obs: Observation, ms: number, t: { now: number }, caps: string[]) {
+function hold(
+  s: LivenessState,
+  obs: Observation,
+  ms: number,
+  t: { now: number },
+  caps: string[],
+) {
   for (let i = 0; i <= ms; i += 50) {
     t.now += 50;
     s = advance(s, obs, t.now);

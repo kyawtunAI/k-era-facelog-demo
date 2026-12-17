@@ -10,12 +10,19 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, init);
   } catch {
-    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+    throw new ApiError(
+      0,
+      "network",
+      "Can't reach the server. Check your connection and try again.",
+    );
   }
   if (res.ok) return (await res.json()) as T;
   let reason = "error";

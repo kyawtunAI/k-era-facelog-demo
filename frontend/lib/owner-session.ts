@@ -40,7 +40,10 @@ export async function getToken(): Promise<string | null> {
 }
 
 /** fetch() for owner-view endpoints with the Authorization header added. */
-export async function ownerFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function ownerFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const token = await getToken();
   if (!token) throw new ApiError(401, "not_signed_in", "Please sign in.");
   const headers = new Headers(init.headers);
@@ -61,15 +64,29 @@ export async function getMe(): Promise<Me | null> {
   }
 }
 
-export async function signInOwner(email: string, password: string): Promise<Me> {
+export async function signInOwner(
+  email: string,
+  password: string,
+): Promise<Me> {
   const sb = supabase();
-  if (!sb) throw new ApiError(503, "not_configured", "Owner sign-in is not configured.");
+  if (!sb)
+    throw new ApiError(
+      503,
+      "not_configured",
+      "Owner sign-in is not configured.",
+    );
   sessionStorage.removeItem(DEMO_KEY);
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw new ApiError(401, "bad_credentials", "Wrong email or password.");
+  if (error)
+    throw new ApiError(401, "bad_credentials", "Wrong email or password.");
   try {
     const me = await getMe();
-    if (!me) throw new ApiError(401, "not_signed_in", "Sign-in failed. Please try again.");
+    if (!me)
+      throw new ApiError(
+        401,
+        "not_signed_in",
+        "Sign-in failed. Please try again.",
+      );
     return me;
   } catch (err) {
     await signOut(); // signed in to Supabase but not an owner: don't keep that session
@@ -79,7 +96,9 @@ export async function signInOwner(email: string, password: string): Promise<Me> 
 
 export async function startDemoSession(): Promise<Me> {
   await supabase()?.auth.signOut();
-  const demo = await apiFetch<DemoSession>("/api/owner/demo-session", { method: "POST" });
+  const demo = await apiFetch<DemoSession>("/api/owner/demo-session", {
+    method: "POST",
+  });
   sessionStorage.setItem(DEMO_KEY, JSON.stringify(demo));
   return { role: "demo_viewer", email: null };
 }

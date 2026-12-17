@@ -227,8 +227,8 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 8 | Liveness video component | ✅ | `LivenessCapture` + `/liveness-test`. 11 logic tests. Tested by you on webcam |
 | 9 | User view: Register | ✅ | Tested by you |
 | 10 | User view: Scan | ✅ | Tested by you |
-| 11 | User view: Attendance list + remove my data | 👀 | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both. **Change (17 Dec):** check-in only, Thailand time (`supabase/migrations/002_checkin_only_bangkok.sql`) |
-| 12 | Owner view: Dashboard | ⬜ | |
+| 11 | User view: Attendance list + remove my data | ✅ | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both. **Change (17 Dec):** check-in only, Thailand time (`supabase/migrations/002_checkin_only_bangkok.sql`); migration run, sample history rebuilt. You: tested ✓ |
+| 12 | Owner view: Dashboard | 👀 | `/owner`: summary tiles, today's table with photos (initials for samples), click a person → 7-day history (phone only for owner), 7-day stacked chart with tooltips + table view (weekends never count as absent), departments, 30 s refresh. Owner only: Remove employee, Remove all registered people. Checked as demo viewer: no delete buttons. You: sign in as owner, see yourself with photo, remove yourself |
 | 13 | Owner view: AI assistant | ⬜ | You: free Groq API key |
 | 14 | Privacy, cleanup, hardening | ⬜ | |
 | 15 | Production launch + README | ⬜ | |

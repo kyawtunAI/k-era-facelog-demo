@@ -61,7 +61,7 @@ def owner_me(viewer: OwnerView) -> dict:
 
 
 def last_days_chart(end: date, days: int = HISTORY_DAYS) -> list[dict]:
-    """Per day: on time, late, absent (registered but no check-in). Weekends included."""
+    """Per day: on time, late, absent (registered, no check-in, work day). Weekends flagged."""
     start = end - timedelta(days=days - 1)
     rows = db.daily_rows(start, end)
     registered = len(db.list_employees())
@@ -71,14 +71,17 @@ def last_days_chart(end: date, days: int = HISTORY_DAYS) -> list[dict]:
             counts[r["day"]][r["status"]] += 1
     chart = []
     for i in range(days):
-        day = (start + timedelta(days=i)).isoformat()
-        c = counts[day]
+        d = start + timedelta(days=i)
+        c = counts[d.isoformat()]
+        weekend = d.weekday() >= 5
         chart.append(
             {
-                "date": day,
+                "date": d.isoformat(),
+                "weekend": weekend,
                 "on_time": c["on_time"],
                 "late": c["late"],
-                "absent": max(registered - c["on_time"] - c["late"], 0),
+                # nobody is "absent" on a weekend
+                "absent": 0 if weekend else max(registered - c["on_time"] - c["late"], 0),
             }
         )
     return chart

@@ -1,6 +1,9 @@
 "use client";
 
-import type { FaceLandmarker, FaceLandmarkerResult } from "@mediapipe/tasks-vision";
+import type {
+  FaceLandmarker,
+  FaceLandmarkerResult,
+} from "@mediapipe/tasks-vision";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -25,7 +28,11 @@ import { cn } from "@/lib/utils";
  * passed to onComplete.
  */
 
-export type LivenessDebug = Observation & { fps: number; step: string; hint: Hint };
+export type LivenessDebug = Observation & {
+  fps: number;
+  step: string;
+  hint: Hint;
+};
 
 type Props = {
   mode: Mode;
@@ -40,17 +47,22 @@ const CAMERA_KEY = "kera.cameraId";
 const CAPTURE_WIDTH = 640;
 const NO_FACE_CAMERA_HINT_MS = 4000;
 // Virtual and infrared cameras that often come first in the list and show no usable face.
-const UNLIKELY_CAMERA = /virtual|broadcast|obs|snap camera|ir camera|infrared|hello|depth/i;
+const UNLIKELY_CAMERA =
+  /virtual|broadcast|obs|snap camera|ir camera|infrared|hello|depth/i;
 
 let landmarkerPromise: Promise<FaceLandmarker> | null = null;
 
 function loadLandmarker(): Promise<FaceLandmarker> {
   landmarkerPromise ??= (async () => {
-    const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
+    const { FaceLandmarker, FilesetResolver } =
+      await import("@mediapipe/tasks-vision");
     const fileset = await FilesetResolver.forVisionTasks("/mediapipe");
     const create = (delegate: "GPU" | "CPU") =>
       FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: "/models/face_landmarker.task", delegate },
+        baseOptions: {
+          modelAssetPath: "/models/face_landmarker.task",
+          delegate,
+        },
         runningMode: "VIDEO",
         numFaces: 2,
         outputFaceBlendshapes: true,
@@ -67,16 +79,21 @@ function loadLandmarker(): Promise<FaceLandmarker> {
   return landmarkerPromise;
 }
 
-function observe(result: FaceLandmarkerResult, video: HTMLVideoElement): Observation {
+function observe(
+  result: FaceLandmarkerResult,
+  video: HTMLVideoElement,
+): Observation {
   const faces = result.faceLandmarks.length;
-  if (faces !== 1) return { faces, yaw: 0, blinkLeft: 0, blinkRight: 0, eyeDistance: 0 };
+  if (faces !== 1)
+    return { faces, yaw: 0, blinkLeft: 0, blinkRight: 0, eyeDistance: 0 };
   const { yaw, eyeDistance } = yawFromLandmarks(
     result.faceLandmarks[0],
     video.videoWidth,
     video.videoHeight,
   );
   const scores = result.faceBlendshapes[0]?.categories ?? [];
-  const score = (name: string) => scores.find((c) => c.categoryName === name)?.score ?? 0;
+  const score = (name: string) =>
+    scores.find((c) => c.categoryName === name)?.score ?? 0;
   return {
     faces,
     yaw,
@@ -93,7 +110,11 @@ function captureFrame(video: HTMLVideoElement): Promise<Blob> {
   canvas.height = Math.round(video.videoHeight * scale);
   canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("capture failed"))), "image/jpeg", 0.9),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("capture failed"))),
+      "image/jpeg",
+      0.9,
+    ),
   );
 }
 
@@ -108,7 +129,12 @@ function cameraErrorMessage(err: unknown): string {
   return "Couldn't start the camera or the face model. Please try again.";
 }
 
-export function LivenessCapture({ mode, onComplete, onDebug, className }: Props) {
+export function LivenessCapture({
+  mode,
+  onComplete,
+  onDebug,
+  className,
+}: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onCompleteRef = useRef(onComplete);
   const onDebugRef = useRef(onDebug);
@@ -144,18 +170,27 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
         navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
-            ...(stored ? { deviceId: { exact: stored } } : { facingMode: "user" }),
+            ...(stored
+              ? { deviceId: { exact: stored } }
+              : { facingMode: "user" }),
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
         }),
       ]).catch(async (err) => {
         // A remembered camera that is gone: forget it and fall back to the default.
-        if (stored && err instanceof DOMException && err.name === "OverconstrainedError") {
+        if (
+          stored &&
+          err instanceof DOMException &&
+          err.name === "OverconstrainedError"
+        ) {
           localStorage.removeItem(CAMERA_KEY);
           return Promise.all([
             loadLandmarker(),
-            navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user" } }),
+            navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: "user" },
+            }),
           ]);
         }
         throw err;
@@ -169,12 +204,15 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
       );
       if (cancelled) return;
       setCameras(devices);
-      const activeId = media.getVideoTracks()[0]?.getSettings().deviceId ?? null;
+      const activeId =
+        media.getVideoTracks()[0]?.getSettings().deviceId ?? null;
 
       // First visit and the default camera looks virtual/infrared: switch to a better one.
       if (!stored && activeId) {
         const active = devices.find((d) => d.deviceId === activeId);
-        const better = devices.find((d) => d.label && !UNLIKELY_CAMERA.test(d.label));
+        const better = devices.find(
+          (d) => d.label && !UNLIKELY_CAMERA.test(d.label),
+        );
         if (active && UNLIKELY_CAMERA.test(active.label) && better) {
           setCameraId(better.deviceId);
           return; // the effect re-runs with the better camera
@@ -215,7 +253,12 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
           fpsSince = now;
         }
         const step = state.steps[state.index];
-        onDebugRef.current?.({ ...obs, fps, step: step.kind, hint: state.hint });
+        onDebugRef.current?.({
+          ...obs,
+          fps,
+          step: step.kind,
+          hint: state.hint,
+        });
 
         if (state.status === "timeout") {
           cancelAnimationFrame(frame);
@@ -245,7 +288,10 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
           hint: state.hint,
           index: state.index,
           total: state.steps.length,
-          remaining: Math.max(0, Math.ceil((LIMITS.timeoutMs - (now - state.startedAt)) / 1000)),
+          remaining: Math.max(
+            0,
+            Math.ceil((LIMITS.timeoutMs - (now - state.startedAt)) / 1000),
+          ),
           cameraHint: now - lastFaceAt > NO_FACE_CAMERA_HINT_MS,
         };
         const key = JSON.stringify(ui);
@@ -308,7 +354,13 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
               <ellipse cx="200" cy="145" rx="88" ry="115" fill="black" />
             </mask>
           </defs>
-          <rect width="400" height="300" fill="black" opacity="0.45" mask="url(#oval-hole)" />
+          <rect
+            width="400"
+            height="300"
+            fill="black"
+            opacity="0.45"
+            mask="url(#oval-hole)"
+          />
           <ellipse
             cx="200"
             cy="145"
@@ -318,7 +370,11 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
             strokeWidth="3"
             className={cn(
               "transition-colors",
-              phase === "finishing" ? "stroke-emerald-400" : warn ? "stroke-amber-400" : "stroke-white",
+              phase === "finishing"
+                ? "stroke-emerald-400"
+                : warn
+                  ? "stroke-amber-400"
+                  : "stroke-white",
             )}
           />
         </svg>
@@ -334,17 +390,29 @@ export function LivenessCapture({ mode, onComplete, onDebug, className }: Props)
         )}
       </div>
 
-      <div className="flex min-h-20 flex-col items-center gap-2 text-center" aria-live="polite">
+      <div
+        className="flex min-h-20 flex-col items-center gap-2 text-center"
+        aria-live="polite"
+      >
         {phase === "running" && view && (
           <>
-            <p className="text-xl font-medium">{warn ? HINTS[view.hint!] : view.prompt}</p>
-            <div className="flex gap-1.5" aria-label={`Step ${view.index + 1} of ${view.total}`}>
+            <p className="text-xl font-medium">
+              {warn ? HINTS[view.hint!] : view.prompt}
+            </p>
+            <div
+              className="flex gap-1.5"
+              aria-label={`Step ${view.index + 1} of ${view.total}`}
+            >
               {Array.from({ length: view.total }, (_, i) => (
                 <span
                   key={i}
                   className={cn(
                     "h-1.5 w-8 rounded-full",
-                    i < view.index ? "bg-primary" : i === view.index ? "bg-primary/50" : "bg-muted",
+                    i < view.index
+                      ? "bg-primary"
+                      : i === view.index
+                        ? "bg-primary/50"
+                        : "bg-muted",
                   )}
                 />
               ))}

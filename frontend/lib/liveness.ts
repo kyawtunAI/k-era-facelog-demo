@@ -23,7 +23,8 @@ export type Observation = {
   eyeDistance: number; // outer eye corners, as a fraction of the frame width
 };
 
-export type Hint = "no_face" | "multiple_faces" | "too_far" | "too_close" | null;
+export type Hint =
+  "no_face" | "multiple_faces" | "too_far" | "too_close" | null;
 
 export type LivenessState = {
   steps: Step[];
@@ -50,7 +51,10 @@ export const LIMITS = {
 };
 
 /** The challenge for a mode. Turn order is random, so a recorded video can't be replayed. */
-export function planSteps(mode: Mode, random: () => number = Math.random): Step[] {
+export function planSteps(
+  mode: Mode,
+  random: () => number = Math.random,
+): Step[] {
   if (mode === "scan") {
     return [
       { kind: "straight", capture: true },
@@ -58,7 +62,8 @@ export function planSteps(mode: Mode, random: () => number = Math.random): Step[
       { kind: "straight", capture: true },
     ];
   }
-  const turns: StepKind[] = random() < 0.5 ? ["left", "right"] : ["right", "left"];
+  const turns: StepKind[] =
+    random() < 0.5 ? ["left", "right"] : ["right", "left"];
   return [
     { kind: "straight", capture: true },
     { kind: "blink", capture: false },
@@ -68,7 +73,11 @@ export function planSteps(mode: Mode, random: () => number = Math.random): Step[
   ];
 }
 
-export function start(mode: Mode, now: number, random?: () => number): LivenessState {
+export function start(
+  mode: Mode,
+  now: number,
+  random?: () => number,
+): LivenessState {
   return {
     steps: planSteps(mode, random),
     index: 0,
@@ -97,7 +106,11 @@ function poseHolds(kind: StepKind, yaw: number): boolean {
   return false;
 }
 
-export function advance(state: LivenessState, obs: Observation, now: number): LivenessState {
+export function advance(
+  state: LivenessState,
+  obs: Observation,
+  now: number,
+): LivenessState {
   if (state.status !== "running") return { ...state, capture: null };
   if (now - state.startedAt > LIMITS.timeoutMs) {
     return { ...state, status: "timeout", capture: null };
@@ -113,19 +126,23 @@ export function advance(state: LivenessState, obs: Observation, now: number): Li
   let eyesClosedSeen = state.eyesClosedSeen;
 
   if (step.kind === "blink") {
-    const closed = obs.blinkLeft > LIMITS.blinkClosed && obs.blinkRight > LIMITS.blinkClosed;
-    const open = obs.blinkLeft < LIMITS.blinkOpen && obs.blinkRight < LIMITS.blinkOpen;
+    const closed =
+      obs.blinkLeft > LIMITS.blinkClosed && obs.blinkRight > LIMITS.blinkClosed;
+    const open =
+      obs.blinkLeft < LIMITS.blinkOpen && obs.blinkRight < LIMITS.blinkOpen;
     if (closed) eyesClosedSeen = true;
     else if (open && eyesClosedSeen) done = true;
   } else if (poseHolds(step.kind, obs.yaw)) {
     holdSince ??= now;
-    const need = step.kind === "straight" ? LIMITS.straightHoldMs : LIMITS.turnHoldMs;
+    const need =
+      step.kind === "straight" ? LIMITS.straightHoldMs : LIMITS.turnHoldMs;
     done = now - holdSince >= need;
   } else {
     holdSince = null;
   }
 
-  if (!done) return { ...state, hint: null, holdSince, eyesClosedSeen, capture: null };
+  if (!done)
+    return { ...state, hint: null, holdSince, eyesClosedSeen, capture: null };
 
   const last = state.index === state.steps.length - 1;
   return {
@@ -158,7 +175,9 @@ export function yawFromLandmarks(
   // Project the nose onto the eye line: signed offset from the midpoint, in eye distances.
   const ux = (bx - ax) / dist;
   const uy = (by - ay) / dist;
-  const offset = (nose.x * width - (ax + bx) / 2) * ux + (nose.y * height - (ay + by) / 2) * uy;
+  const offset =
+    (nose.x * width - (ax + bx) / 2) * ux +
+    (nose.y * height - (ay + by) / 2) * uy;
   // Landmark 33 is on the image's left, so ux > 0 and positive offset = nose toward image right.
   return { yaw: offset / dist, eyeDistance: dist / width };
 }
