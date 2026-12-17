@@ -114,10 +114,10 @@ There are two Vercel projects from this one repo:
 
 | Project | Root | Environment variables |
 |---|---|---|
-| API | `backend/` (FastAPI, auto-detected; region `sin1`; the cleanup schedule is in `backend/vercel.json`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OWNER_EMAILS`, `TOKEN_SECRET`, `CRON_SECRET`, `GROQ_API_KEY` |
-| Website | `frontend/` (Next.js) | `BACKEND_URL` (the API's URL), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| API · `api.facelogaidemo.k-era.dev` | `backend/` (FastAPI, auto-detected; region `sin1`; the cleanup schedule is in `backend/vercel.json`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OWNER_EMAILS`, `TOKEN_SECRET`, `CRON_SECRET`, `GROQ_API_KEY` |
+| Website · `facelogaidemo.k-era.dev` | `frontend/` (Next.js) | `BACKEND_URL` (`https://api.facelogaidemo.k-era.dev`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 
-Pushing to `main` deploys both. The custom domain points a Cloudflare CNAME at Vercel, with Cloudflare's proxy off.
+Pushing to `main` deploys both. Each domain is a Cloudflare CNAME to Vercel with Cloudflare's proxy off (Vercel issues the HTTPS certificates). Visitors only use the website domain; it forwards `/api/*` to the API domain.
 
 ## Docs
 
