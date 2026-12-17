@@ -3,3 +3,7 @@ target-version = "py313"
 
 [lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[lint.per-file-ignores]
+# the system prompt is prose for the model; long lines read better there
+"assistant/agent.py" = ["E501"]

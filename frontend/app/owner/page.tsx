@@ -186,15 +186,24 @@ export default function OwnerPage() {
             )}
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={async () => {
-            await signOut();
-            router.replace("/owner/login");
-          }}
-        >
-          Sign out
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/owner/assistant" />}
+          >
+            Ask the AI
+          </Button>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              await signOut();
+              router.replace("/owner/login");
+            }}
+          >
+            Sign out
+          </Button>
+        </div>
       </header>
 
       <p className="text-sm text-muted-foreground">
@@ -412,9 +421,18 @@ export default function OwnerPage() {
             <CardHeader>
               <CardTitle className="text-base">AI assistant</CardTitle>
               <CardDescription>
-                Ask about attendance in English or Burmese. Coming in step 13.
+                Ask about attendance in English or Burmese, e.g. &ldquo;Who was
+                late most often this week?&rdquo;
               </CardDescription>
             </CardHeader>
+            <CardContent>
+              <Button
+                nativeButton={false}
+                render={<Link href="/owner/assistant" />}
+              >
+                Ask the AI
+              </Button>
+            </CardContent>
           </Card>
 
           {isOwner && (

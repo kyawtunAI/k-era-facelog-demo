@@ -81,7 +81,7 @@ All tunable values live in environment variables (section 3).
 | `GROQ_API_KEY` | backend | **secret**, from console.groq.com |
 | `OPENROUTER_API_KEY` | backend | optional backup, **secret** |
 | `ASSISTANT_MODEL` | backend | `openai/gpt-oss-120b` |
-| `ASSISTANT_FALLBACK_MODEL` | backend | an OpenRouter free model |
+| `ASSISTANT_FALLBACK_MODEL` | backend | `openai/gpt-oss-20b` (on Groq; an OpenRouter model id if `OPENROUTER_API_KEY` is set) |
 | `TIMEZONE` | backend | `Asia/Bangkok` (frontend: `lib/time.ts`; database view: `schema.sql`) |
 | `WORK_START` / `GRACE_MINUTES` | backend | `09:00` / `10` |
 | `MATCH_THRESHOLD` | backend | `0.363` |
@@ -228,7 +228,7 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 9 | User view: Register | ✅ | Tested by you |
 | 10 | User view: Scan | ✅ | Tested by you |
 | 11 | User view: Attendance list + remove my data | ✅ | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both. **Change (17 Dec):** check-in only, Thailand time (`supabase/migrations/002_checkin_only_bangkok.sql`); migration run, sample history rebuilt. You: tested ✓ |
-| 12 | Owner view: Dashboard | 👀 | `/owner`: summary tiles, today's table with photos (initials for samples), click a person → 7-day history (phone only for owner), 7-day stacked chart with tooltips + table view (weekends never count as absent), departments, 30 s refresh. Owner only: Remove employee, Remove all registered people. Checked as demo viewer: no delete buttons. You: sign in as owner, see yourself with photo, remove yourself |
-| 13 | Owner view: AI assistant | ⬜ | You: free Groq API key |
+| 12 | Owner view: Dashboard | ✅ | `/owner`: summary tiles, today's table with photos (initials for samples), click a person → 7-day history (phone only for owner), 7-day stacked chart with tooltips + table view (weekends never count as absent), departments, 30 s refresh. Owner only: Remove employee, Remove all registered people. Checked as demo viewer: no delete buttons. You: sign in as owner, see yourself with photo, remove yourself. You: tested ✓ |
+| 13 | Owner view: AI assistant | 👀 | `backend/assistant/` (6 read-only tools computing every number in Python; Groq loop, max 4 tool rounds, backup model; limits 5/min, 20/day per demo viewer, 300/day total), `POST /api/owner/assistant`, `/owner/assistant` chat with chips and 🔧 Tools used. 31 tests (tools on a fixed snapshot, loop with a fake model, route). `scripts/eval_assistant.py`: waiting for your Groq key |
 | 14 | Privacy, cleanup, hardening | ⬜ | |
 | 15 | Production launch + README | ⬜ | |

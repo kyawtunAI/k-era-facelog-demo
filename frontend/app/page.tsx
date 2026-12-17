@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 
 // Pages from steps after this one show a "coming soon" note.
-const BUILT_UP_TO = 12;
+const BUILT_UP_TO = 13;
 
 const pages = [
   {

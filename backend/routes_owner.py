@@ -9,9 +9,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request
+from pydantic import BaseModel, Field
 
 import db
 import sample_data
+from assistant import agent, llm
 from attendance import local_date, now_utc
 from auth import Viewer, issue_demo_token, require_owner, require_owner_view
 from config import settings
@@ -165,6 +167,53 @@ def owner_employee_history(employee_id: UUID, viewer: OwnerView) -> dict:
         },
         "days": days,
     }
+
+
+# ---------------------------------------------------------------------------
+# AI assistant (read-only; owner and demo viewer)
+# ---------------------------------------------------------------------------
+
+ASSISTANT_PER_MINUTE = 5
+ASSISTANT_PER_DAY_DEMO = 20
+ASSISTANT_PER_DAY_TOTAL = 300
+DAY = 24 * 3600
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(max_length=4000)
+
+
+class AssistantQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=40)
+
+
+@router.post("/owner/assistant")
+def owner_assistant(body: AssistantQuestion, viewer: OwnerView) -> dict:
+    """Answer a question about attendance using read-only tools."""
+    if not settings.assistant_configured:
+        raise api_error(503, "assistant_not_configured", "The AI assistant isn't set up yet.")
+    question = " ".join(body.question.split())
+    if not question:
+        raise api_error(422, "invalid_field", "Please type a question.")
+    limit_msg = "You've asked a lot of questions. Please wait a while and try again."
+    if not db.hit_rate_limit(f"assistant_min:{viewer.subject}", 60, ASSISTANT_PER_MINUTE):
+        raise api_error(429, "too_many_requests", "Please wait a minute before asking again.")
+    if not viewer.is_owner and not db.hit_rate_limit(
+        f"assistant_day:{viewer.subject}", DAY, ASSISTANT_PER_DAY_DEMO
+    ):
+        raise api_error(429, "too_many_requests", limit_msg)
+    if not db.hit_rate_limit("assistant_all", DAY, ASSISTANT_PER_DAY_TOTAL):
+        raise api_error(
+            429, "too_many_requests", "The assistant is resting for today. Try tomorrow."
+        )
+    try:
+        return agent.ask(question, [m.model_dump() for m in body.history])
+    except llm.AssistantUnavailable as exc:
+        raise api_error(
+            503, "assistant_unavailable", "The AI is busy right now. Please try again in a minute."
+        ) from exc
 
 
 # ---------------------------------------------------------------------------

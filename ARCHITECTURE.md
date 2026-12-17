@@ -267,10 +267,10 @@ Owner question ─► /api/owner/assistant ─► LLM chooses tool(s) ─► Pyt
 ### Tools
 | Tool | Arguments | Returns |
 |---|---|---|
-| `get_today_summary` | – | registered, present, late, not arrived, checked out |
-| `list_people` | `status` (present / late / not_arrived), `date` | names, departments, times |
+| `get_day_summary` | `date` | registered, present, on time, late, not arrived (today) / absent (past work day) |
+| `list_people` | `status` (present / on_time / late / not_arrived / all), `date`, `department` | names, departments, check-in times |
 | `find_employee` | `name` | best matches (handles misspelling and Burmese/English name variants) |
-| `get_person_attendance` | `name`, `from`, `to` | day-by-day in/out/status |
+| `get_person_attendance` | `name`, `from`, `to` | day-by-day check-in and status, totals |
 | `get_department_stats` | `department?`, `from`, `to` | attendance and late rate per department |
 | `get_late_ranking` | `from`, `to`, `limit` | most-late people |
 
@@ -280,7 +280,7 @@ Data range is the last 7 days (that is all the demo keeps).
 | Item | Choice |
 |---|---|
 | Provider | Groq free tier, `openai/gpt-oss-120b` (OpenAI-compatible API) |
-| Backup | OpenRouter free model, used if Groq errors or is rate-limited |
+| Backup | `ASSISTANT_FALLBACK_MODEL`, used if the main model errors or is rate-limited: on OpenRouter when `OPENROUTER_API_KEY` is set, otherwise Groq `openai/gpt-oss-20b` |
 | Loop | Plain tool-calling loop in Python (max 4 tool rounds), no LangGraph (keeps the Vercel function small) |
 | Temperature | 0 |
 | System prompt | Today's date and time in Asia/Bangkok; company rules (09:00 start, 10 min grace); "answer only from tool results; if there's no data, say so"; reply in the user's language (English or Burmese); keep answers short |

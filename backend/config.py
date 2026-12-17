@@ -47,11 +47,22 @@ class Settings:
     retention_days: int = int(os.getenv("RETENTION_DAYS", "7"))
     max_employees: int = int(os.getenv("MAX_EMPLOYEES", "200"))
 
+    # AI assistant (step 13). Groq first; the backup runs on OpenRouter if its key is set,
+    # otherwise on Groq with a smaller model.
+    groq_api_key: str = os.getenv("GROQ_API_KEY", "")
+    openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
+    assistant_model: str = os.getenv("ASSISTANT_MODEL") or "openai/gpt-oss-120b"
+    assistant_fallback_model: str = os.getenv("ASSISTANT_FALLBACK_MODEL") or "openai/gpt-oss-20b"
+
     allowed_origins: list[str] = field(
         default_factory=lambda: _list(os.getenv("ALLOWED_ORIGINS", "http://localhost:3000"))
     )
 
     models_dir: Path = BASE_DIR / "models"
+
+    @property
+    def assistant_configured(self) -> bool:
+        return bool(self.groq_api_key or self.openrouter_api_key)
 
     @property
     def supabase_configured(self) -> bool:
