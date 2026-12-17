@@ -182,7 +182,7 @@ export default function RegisterPage() {
               <br />
               2. Fill in your name and department.
               <br />
-              3. Then scan your face any time to check in and out.
+              3. Then scan your face once a day to check in.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -198,7 +198,10 @@ export default function RegisterPage() {
                 numbers, not a photo of me), a <b>small face thumbnail</b> and
                 the <b>info I enter</b>. Everything is deleted automatically
                 after 7 days, or right away when I use <i>Remove my data</i>. No
-                video is recorded.
+                video is recorded.{" "}
+                <Link href="/privacy" target="_blank" className="underline">
+                  Privacy details
+                </Link>
               </span>
             </label>
             <Button

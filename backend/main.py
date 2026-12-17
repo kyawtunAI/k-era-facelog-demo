@@ -1,5 +1,7 @@
 """K-Era FaceLog demo API (FastAPI). Vercel uses `app` from this file as the entrypoint."""
 
+import os
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,9 +14,34 @@ from config import settings
 from face_service import models_ok
 from security import MESSAGES
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
-app = FastAPI(title="K-Era FaceLog Demo API", version=VERSION)
+# Interactive API docs only when running locally (Vercel sets VERCEL=1).
+_local = not os.getenv("VERCEL")
+app = FastAPI(
+    title="K-Era FaceLog Demo API",
+    version=VERSION,
+    docs_url="/docs" if _local else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _local else None,
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    # JSON only: nothing here should ever run scripts or be framed
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    if os.getenv("VERCEL") or request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+    # attendance and owner data change and are private: never cache
+    if request.url.path.startswith(("/api/owner", "/api/me", "/api/attendance", "/api/scan")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,

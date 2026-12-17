@@ -412,3 +412,13 @@ def test_chart_counts_no_absences_on_weekends():
     }
     assert by_day["2026-12-12"]["weekend"] and by_day["2026-12-12"]["absent"] == 0
     assert by_day["2026-12-13"]["weekend"] and by_day["2026-12-13"]["absent"] == 0
+
+
+def test_security_headers_and_no_store_on_private_data():
+    res = client.get("/api/health")
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in res.headers["content-security-policy"]
+    assert "no-store" not in res.headers.get("cache-control", "")
+    owner = client.get("/api/owner/dashboard", headers=demo_headers())
+    assert owner.headers["cache-control"] == "no-store"
