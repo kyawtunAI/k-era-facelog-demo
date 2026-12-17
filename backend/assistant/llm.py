@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -14,6 +15,7 @@ log = logging.getLogger(__name__)
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT = httpx.Timeout(45.0, connect=10.0)
+MAX_RETRY_WAIT = 4.0  # seconds; wait this long at most for a rate limit before switching model
 
 
 class AssistantUnavailable(Exception):
@@ -48,6 +50,29 @@ def providers() -> list[Provider]:
     return found
 
 
+def _retry_after(r: httpx.Response) -> float | None:
+    try:
+        return float(r.headers.get("retry-after", ""))
+    except ValueError:
+        return None
+
+
+def _post(p: Provider, body: dict) -> httpx.Response:
+    """POST once; on a short rate limit (429 with a small retry-after), wait and retry once."""
+    send = lambda: httpx.post(  # noqa: E731
+        p.url,
+        json={**body, "model": p.model},
+        headers={"Authorization": f"Bearer {p.key}"},
+        timeout=TIMEOUT,
+    )
+    r = send()
+    wait = _retry_after(r) if r.status_code == 429 else None
+    if wait is not None and wait <= MAX_RETRY_WAIT:
+        time.sleep(wait + 0.2)
+        r = send()
+    return r
+
+
 def chat(messages: list[dict], tools: list[dict] | None) -> tuple[dict, str]:
     """One completion. Returns (assistant message, model used). Tries each provider in turn."""
     body: dict = {"messages": messages, "temperature": 0, "max_tokens": 1500}
@@ -57,12 +82,7 @@ def chat(messages: list[dict], tools: list[dict] | None) -> tuple[dict, str]:
     last_error = "not configured"
     for p in providers():
         try:
-            r = httpx.post(
-                p.url,
-                json={**body, "model": p.model},
-                headers={"Authorization": f"Bearer {p.key}"},
-                timeout=TIMEOUT,
-            )
+            r = _post(p, body)
             if r.status_code != 200:
                 last_error = f"{p.name} {p.model}: HTTP {r.status_code} {r.text[:200]}"
                 log.warning("assistant model failed: %s", last_error)

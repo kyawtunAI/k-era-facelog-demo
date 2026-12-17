@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 
 from assistant import llm
@@ -13,6 +14,17 @@ from config import settings
 MAX_TOOL_ROUNDS = 4
 MAX_HISTORY_MESSAGES = 12  # 6 turns
 MAX_TOOL_RESULT_CHARS = 6000
+MYANMAR = re.compile(r"[\u1000-\u109f]")
+# Models like typographic spaces and hyphens; plain ones copy, search and match names cleanly.
+_PLAIN = str.maketrans(
+    {"\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u2007": " ", "\u2011": "-", "\u2010": "-"}
+)
+
+
+def plain(text: str) -> str:
+    """Plain spaces and hyphens, and no **bold** markers (the chat shows text as is)."""
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text.translate(_PLAIN))
+    return re.sub(r"^#+\s*", "", text, flags=re.M)
 
 
 def system_prompt(snap: Snapshot, now: datetime) -> str:
@@ -29,7 +41,7 @@ How to answer:
 - If a tool says there is no data, or a person is not found or ambiguous, say so plainly.
 - Reply in the language of the question: English, or Burmese (Myanmar script) for Burmese questions.
 - Write people's names exactly as the tools return them, in English letters, also in Burmese replies. Use digits 0-9 for numbers and HH:MM times.
-- Be short: one to three sentences, or a short list. No tables, no headings.
+- Be short: one to three sentences, or a short list. Plain text: no tables, headings or bold.
 - You can only read attendance. You cannot change or delete anything, and you never see faces or phone numbers. Politely decline anything else."""
 
 
@@ -51,6 +63,15 @@ def ask(question: str, history: list[dict] | None = None, now: datetime | None =
         *_trim_history(history or []),
         {"role": "user", "content": question},
     ]
+    if MYANMAR.search(question):
+        messages.insert(
+            -1,
+            {
+                "role": "system",
+                "content": "The next question is in Burmese. Write the whole answer in Burmese "
+                "(Myanmar script), keeping people's names in English letters.",
+            },
+        )
     tools_used: list[dict] = []
     model = ""
     for round_no in range(MAX_TOOL_ROUNDS + 1):
@@ -58,7 +79,7 @@ def ask(question: str, history: list[dict] | None = None, now: datetime | None =
         msg, model = llm.chat(messages, SCHEMAS if round_no < MAX_TOOL_ROUNDS else None)
         calls = msg.get("tool_calls") or []
         if not calls:
-            answer = (msg.get("content") or "").strip()
+            answer = plain(msg.get("content") or "").strip()
             return {
                 "answer": answer or "Sorry, I couldn't find an answer to that.",
                 "tools_used": tools_used,

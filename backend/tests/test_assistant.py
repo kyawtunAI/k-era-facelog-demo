@@ -275,6 +275,7 @@ def test_llm_falls_back_to_backup(monkeypatch):
     class Resp:
         def __init__(self, status, model):
             self.status_code, self.text, self._model = status, "busy", model
+            self.headers = {"retry-after": "30"}  # too long to wait: switch model
 
         def json(self):
             return {
@@ -370,3 +371,60 @@ def test_route_model_down_is_503(monkeypatch):
     monkeypatch.setattr(agent, "ask", down)
     res = client.post("/api/owner/assistant", json={"question": "hi"}, headers=demo_headers())
     assert res.status_code == 503 and reason(res) == "assistant_unavailable"
+
+
+def test_llm_waits_briefly_then_retries_same_model(monkeypatch):
+    monkeypatch.setattr(
+        llm,
+        "settings",
+        dataclasses.replace(
+            llm.settings,
+            groq_api_key="g",
+            openrouter_api_key="",
+            assistant_model="big",
+            assistant_fallback_model="small",
+        ),
+    )
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    replies = iter([429, 200])
+    tried = []
+
+    class Resp:
+        def __init__(self, status):
+            self.status_code, self.text, self.headers = status, "", {"retry-after": "2"}
+
+        def json(self):
+            return {"choices": [{"message": {"role": "assistant", "content": "ok"}}]}
+
+    def post(url, json, headers, timeout):
+        tried.append(json["model"])
+        return Resp(next(replies))
+
+    monkeypatch.setattr(llm.httpx, "post", post)
+    _, model = llm.chat([], None)
+    assert tried == ["big", "big"] and model == "big"
+
+
+def test_burmese_question_gets_a_language_reminder_and_plain_spaces(monkeypatch, snap):
+    monkeypatch.setattr(agent, "load_snapshot", lambda now: snap)
+    seen = {}
+
+    def fake_chat(messages, schemas):
+        seen["messages"] = messages
+        return {"role": "assistant", "content": "Ko\u00a0Aung\u202fKyaw check\u2011in"}, "m"
+
+    monkeypatch.setattr(llm, "chat", fake_chat)
+    r = agent.ask("ဒီနေ့ ဘယ်သူတွေ နောက်ကျခဲ့လဲ။", now=NOW)
+    assert r["answer"] == "Ko Aung Kyaw check-in"
+    assert seen["messages"][-2]["role"] == "system" and "Burmese" in seen["messages"][-2]["content"]
+    agent.ask("Who was late?", now=NOW)
+    assert not any(
+        "is in Burmese" in m["content"] for m in seen["messages"] if m["role"] == "system"
+    )
+
+
+def test_plain_removes_markdown_bold_and_headings():
+    assert (
+        agent.plain("## Late\n**Ko Aung Kyaw** was late **3** times")
+        == "Late\nKo Aung Kyaw was late 3 times"
+    )

@@ -24,6 +24,7 @@ from sample_data import sync_sample_attendance  # noqa: E402
 
 BURMESE_DIGITS = str.maketrans("၀၁၂၃၄၅၆၇၈၉", "0123456789")
 NUMBER_WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+PACE_SECONDS = 13
 MYANMAR = re.compile(r"[က-႟]")
 NO_DATA = (
     "no data",
@@ -142,16 +143,18 @@ def main() -> int:
             result = agent.ask(question, now=now)
             answer = result["answer"]
             models[result["model"]] += 1
+            model = result["model"]
             used = ", ".join(t["name"] for t in result["tools_used"]) or "none"
         except Exception as exc:  # report and keep going
-            answer, used = f"ERROR {type(exc).__name__}: {exc}", "-"
+            answer, used, model = f"ERROR {type(exc).__name__}: {exc}", "-", "-"
         ok = check(answer)
         passed += ok
         print(f"{'✓' if ok else '✗'} {i:2}. {question}")
         print(f"      expected: {expected}")
         print(f"      answer:   {answer.replace(chr(10), ' ')[:300]}")
-        print(f"      tools:    {used}  ({time.monotonic() - started:.1f} s)\n")
-        time.sleep(1)  # stay well under the free tier's per-minute limit
+        print(f"      tools:    {used}  ({time.monotonic() - started:.1f} s, {model})\n")
+        # Groq free tier: 10 requests/minute for gpt-oss-120b, ~2 per question
+        time.sleep(PACE_SECONDS)
     print(f"Score: {passed}/{len(cases)}  (models used: {dict(models)})")
     return 0 if passed == len(cases) else 2
 
