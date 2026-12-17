@@ -5,19 +5,46 @@ import { useEffect, useState } from "react";
 
 import { LivenessCapture } from "@/components/liveness-capture";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, apiFetch } from "@/lib/api";
 
-type Stage = "intro" | "camera" | "checking" | "form" | "saving" | "done" | "duplicate" | "failed";
+type Stage =
+  | "intro"
+  | "camera"
+  | "checking"
+  | "form"
+  | "saving"
+  | "done"
+  | "duplicate"
+  | "failed";
 
 type Registered = {
-  employee: { id: string; full_name: string; department: string; position: string | null };
+  employee: {
+    id: string;
+    full_name: string;
+    department: string;
+    position: string | null;
+  };
   expires_at: string | null;
 };
 
-const FALLBACK_DEPARTMENTS = ["Engineering", "Sales", "Marketing", "HR", "Finance", "Operations", "Other"];
+const FALLBACK_DEPARTMENTS = [
+  "Engineering",
+  "Sales",
+  "Marketing",
+  "HR",
+  "Finance",
+  "Operations",
+  "Other",
+];
 
 function framesForm(frames: Blob[]): FormData {
   const body = new FormData();
@@ -27,9 +54,10 @@ function framesForm(frames: Blob[]): FormData {
 
 function formatDate(iso: string | null): string {
   if (!iso) return "in 7 days";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "Asia/Yangon" }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "long",
+    timeZone: "Asia/Yangon",
+  }).format(new Date(iso));
 }
 
 export default function RegisterPage() {
@@ -38,9 +66,18 @@ export default function RegisterPage() {
   const [consent, setConsent] = useState(false);
   const [frames, setFrames] = useState<Blob[] | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [departments, setDepartments] = useState<string[]>(FALLBACK_DEPARTMENTS);
-  const [form, setForm] = useState({ full_name: "", department: "", position: "", phone: "" });
-  const [fieldError, setFieldError] = useState<{ field: string; message: string } | null>(null);
+  const [departments, setDepartments] =
+    useState<string[]>(FALLBACK_DEPARTMENTS);
+  const [form, setForm] = useState({
+    full_name: "",
+    department: "",
+    position: "",
+    phone: "",
+  });
+  const [fieldError, setFieldError] = useState<{
+    field: string;
+    message: string;
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
   const [result, setResult] = useState<Registered | null>(null);
@@ -65,7 +102,11 @@ export default function RegisterPage() {
       setStage("duplicate");
       return;
     }
-    setMessage(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    setMessage(
+      err instanceof ApiError
+        ? err.message
+        : "Something went wrong. Please try again.",
+    );
     setStage("failed");
   }
 
@@ -73,7 +114,10 @@ export default function RegisterPage() {
     setFrames(captured);
     setStage("checking");
     try {
-      await apiFetch("/api/faces/check", { method: "POST", body: framesForm(captured) });
+      await apiFetch("/api/faces/check", {
+        method: "POST",
+        body: framesForm(captured),
+      });
       setStage("form");
     } catch (err) {
       handleError(err);
@@ -92,10 +136,16 @@ export default function RegisterPage() {
     if (form.phone.trim()) body.append("phone", form.phone);
     body.append("consent", String(consent));
     try {
-      setResult(await apiFetch<Registered>("/api/register", { method: "POST", body }));
+      setResult(
+        await apiFetch<Registered>("/api/register", { method: "POST", body }),
+      );
       setStage("done");
     } catch (err) {
-      if (err instanceof ApiError && err.reason === "invalid_field" && err.extra?.field) {
+      if (
+        err instanceof ApiError &&
+        err.reason === "invalid_field" &&
+        err.extra?.field
+      ) {
         setFieldError({ field: String(err.extra.field), message: err.message });
         setStage("form");
         return;
@@ -130,7 +180,8 @@ export default function RegisterPage() {
           <CardHeader>
             <CardTitle>How it works</CardTitle>
             <CardDescription>
-              1. A short camera check: look straight, blink, turn your head left and right.
+              1. A short camera check: look straight, blink, turn your head left
+              and right.
               <br />
               2. Fill in your name and department.
               <br />
@@ -146,13 +197,18 @@ export default function RegisterPage() {
                 onChange={(e) => setConsent(e.target.checked)}
               />
               <span>
-                I agree that this demo stores my <b>face vector</b> (128 numbers, not a photo of
-                me), a <b>small face thumbnail</b> and the <b>info I enter</b>. Everything is
-                deleted automatically after 7 days, or right away when I use{" "}
-                <i>Remove my data</i>. No video is recorded.
+                I agree that this demo stores my <b>face vector</b> (128
+                numbers, not a photo of me), a <b>small face thumbnail</b> and
+                the <b>info I enter</b>. Everything is deleted automatically
+                after 7 days, or right away when I use <i>Remove my data</i>. No
+                video is recorded.
               </span>
             </label>
-            <Button size="lg" disabled={!consent} onClick={() => setStage("camera")}>
+            <Button
+              size="lg"
+              disabled={!consent}
+              onClick={() => setStage("camera")}
+            >
               Start camera
             </Button>
           </CardContent>
@@ -161,7 +217,11 @@ export default function RegisterPage() {
 
       {stage === "camera" && (
         <div className="flex flex-col items-center gap-3">
-          <LivenessCapture key={attempt} mode="register" onComplete={onFrames} />
+          <LivenessCapture
+            key={attempt}
+            mode="register"
+            onComplete={onFrames}
+          />
         </div>
       )}
 
@@ -172,7 +232,11 @@ export default function RegisterPage() {
           <CardHeader className="flex flex-row items-center gap-4">
             {preview && (
               // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-              <img src={preview} alt="Your capture" className="size-16 rounded-full object-cover" />
+              <img
+                src={preview}
+                alt="Your capture"
+                className="size-16 rounded-full object-cover"
+              />
             )}
             <div className="flex flex-col gap-1">
               <CardTitle>Face check passed ✓</CardTitle>
@@ -189,7 +253,9 @@ export default function RegisterPage() {
                   maxLength={80}
                   autoComplete="name"
                   value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, full_name: e.target.value })
+                  }
                 />
                 {errorFor("full name")}
               </div>
@@ -200,7 +266,9 @@ export default function RegisterPage() {
                   required
                   className="h-9 rounded-md border bg-background px-2 text-sm"
                   value={form.department}
-                  onChange={(e) => setForm({ ...form, department: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, department: e.target.value })
+                  }
                 >
                   <option value="" disabled>
                     Choose…
@@ -213,19 +281,25 @@ export default function RegisterPage() {
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="position">
-                  Position <span className="text-muted-foreground">(optional)</span>
+                  Position{" "}
+                  <span className="text-muted-foreground">(optional)</span>
                 </Label>
                 <Input
                   id="position"
                   maxLength={60}
                   value={form.position}
-                  onChange={(e) => setForm({ ...form, position: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, position: e.target.value })
+                  }
                 />
                 {errorFor("position")}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="phone">
-                  Phone <span className="text-muted-foreground">(optional, owner only)</span>
+                  Phone{" "}
+                  <span className="text-muted-foreground">
+                    (optional, owner only)
+                  </span>
                 </Label>
                 <Input
                   id="phone"
@@ -248,15 +322,23 @@ export default function RegisterPage() {
       {stage === "done" && result && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Welcome, {result.employee.full_name}! 🎉</CardTitle>
+            <CardTitle className="text-2xl">
+              Welcome, {result.employee.full_name}! 🎉
+            </CardTitle>
             <CardDescription>
-              You&apos;re registered in {result.employee.department}. Your data will be deleted
-              automatically on {formatDate(result.expires_at)}.
+              You&apos;re registered in {result.employee.department}. Your data
+              will be deleted automatically on {formatDate(result.expires_at)}.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button nativeButton={false} render={<Link href="/scan" />}>Scan to check in</Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/attendance" />}>
+            <Button nativeButton={false} render={<Link href="/scan" />}>
+              Scan to check in
+            </Button>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/attendance" />}
+            >
               Attendance list
             </Button>
           </CardContent>
@@ -275,12 +357,19 @@ export default function RegisterPage() {
                   as <b>{duplicateOf}</b>
                 </>
               ) : null}
-              . Scan to check in, or remove your data first if you want to register again.
+              . Scan to check in, or remove your data first if you want to
+              register again.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button nativeButton={false} render={<Link href="/scan" />}>Scan</Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/attendance" />}>
+            <Button nativeButton={false} render={<Link href="/scan" />}>
+              Scan
+            </Button>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/attendance/remove" />}
+            >
               Remove my data
             </Button>
           </CardContent>

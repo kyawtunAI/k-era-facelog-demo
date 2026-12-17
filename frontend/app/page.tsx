@@ -4,7 +4,7 @@ import { BackendStatus } from "@/components/backend-status";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Pages from steps after this one show a "coming soon" note.
-const BUILT_UP_TO = 10;
+const BUILT_UP_TO = 11;
 
 const pages = [
   {

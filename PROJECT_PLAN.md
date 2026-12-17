@@ -227,9 +227,9 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 6 | Owner sign-in + roles | ✅ | Owner sign-in tested by you (live). Demo viewer: 2 h token, delete 403. Public sign-ups off; only OWNER_EMAILS accounts are owners |
 | 7 | API routes + security | 👀 | All public, owner and cron routes. 88 unit tests (fake DB, real face models). Live check `try_api.py` vs real Supabase: 20/20 locally and on the deployed site, cleans up. Register limit (5/h per network) seen working |
 | 8 | Liveness video component | ✅ | `LivenessCapture` + `/liveness-test`. 11 logic tests. Tested by you on webcam |
-| 9 | User view: Register | 👀 | Consent → camera → face check → form → saved. Tested with a scripted fake camera: inline field error, row + thumbnail in Supabase, duplicate → "already registered as …". You: register yourself |
-| 10 | User view: Scan | 👀 | Ready → camera → result card → back to ready after 8 s. Tested with a fake camera: still photo refused ("pictures all the same"), unknown, check-in (late), already recorded, check-out (DB checked). You: scan yourself |
-| 11 | User view: Attendance list + remove my data | ⬜ | |
+| 9 | User view: Register | ✅ | Tested by you |
+| 10 | User view: Scan | ✅ | Tested by you |
+| 11 | User view: Attendance list + remove my data | 👀 | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both |
 | 12 | Owner view: Dashboard | ⬜ | |
 | 13 | Owner view: AI assistant | ⬜ | You: free Groq API key |
 | 14 | Privacy, cleanup, hardening | ⬜ | |
