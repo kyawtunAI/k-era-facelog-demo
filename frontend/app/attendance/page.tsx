@@ -123,8 +123,8 @@ export default function AttendancePage() {
             Today&apos;s attendance
           </h1>
           <p className="text-sm text-muted-foreground">
-            {data ? dateFmt.format(new Date(`${data.date}T00:00:00Z`)) : "…"} ·
-            {TIMEZONE_LABEL} · on time until 09:10
+            {data ? dateFmt.format(new Date(`${data.date}T00:00:00Z`)) : "…"}
+            {` · ${TIMEZONE_LABEL} · on time until 09:10`}
           </p>
         </div>
         <Button
