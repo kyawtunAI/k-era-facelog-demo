@@ -15,7 +15,7 @@ A **real, deployed web app** (public URL, HTTPS) for one demo company, with two 
 4. **Remove my data:** face-verified, wipes their face data from the database and storage.
 
 ### Owner view (sign-in required)
-1. **Dashboard:** who is in, late, not arrived and checked out, with photos, 7-day history and charts.
+1. **Dashboard:** who is in, late or not arrived, with photos, 7-day history and charts.
 2. **AI assistant:** ask about attendance in English or Burmese ("Who was late this week?"). Answers come only from real data.
 3. **Remove an employee** (real owner only).
 
@@ -54,7 +54,7 @@ Google Sheet sync, QR codes, MiniFASNet anti-spoof, multiple companies, admin ro
 | Data access | **All data goes through the backend** with the service_role key. The browser only gets Supabase's public publishable key, used for owner sign-in. |
 | Owner sign-in | Supabase Auth email + password. You create the owner account; its email goes in `OWNER_EMAILS`. No public sign-up. |
 | Try owner view | Backend issues a signed 2-hour `demo_viewer` session: dashboard + AI, no deletes |
-| AI model | Groq free tier `openai/gpt-oss-120b`; OpenRouter free model as backup; plain tool-calling loop (no LangGraph) |
+| AI model | Groq free tier `openai/gpt-oss-120b`; `gpt-oss-20b` as backup (or an OpenRouter model if keyed); plain tool-calling loop (no LangGraph) |
 | AI languages | Answers in the language of the question (English or Burmese) |
 | Face models | YuNet (0.2 MB) + SFace (38.7 MB) ONNX files committed in `backend/models/` |
 | MediaPipe model | Self-hosted in `frontend/public/mediapipe/` |
@@ -104,7 +104,7 @@ All tunable values live in environment variables (section 3).
 | Git | `main` = production; feature branches → pull request → Vercel preview URL. Commits in this repo must be authored by `kyawtunAI` (Vercel Hobby only deploys the owner's commits); set in the repo's local git config |
 | CI | GitHub Actions: backend `ruff` + `pytest`, frontend `lint` + `build` + `typecheck` (✅ running) |
 | Vercel project 1 | `k-era-facelog-api` (team K-Era), root `backend/`, FastAPI auto-detected, Python 3.13, functions in `sin1` (Singapore, next to Supabase). URL: https://k-era-facelog-api-five.vercel.app |
-| Vercel project 2 | `k-era-facelog` (team K-Era), root `frontend/`, Next.js. URL: https://k-era-facelog.vercel.app |
+| Vercel project 2 | `k-era-facelog` (team K-Era), root `frontend/`, Next.js. URL: https://facelogaidemo.k-era.dev (custom domain, DNS on Cloudflare; also https://k-era-facelog.vercel.app) |
 | HTTPS | Automatic on Vercel. **Required:** browsers only allow the camera on HTTPS (or localhost) |
 | Upload size | Vercel's request limit is 4.5 MB. 5 frames × ~60 KB is far under it; the backend rejects anything over 1 MB per frame |
 | Cold start | Models load once per instance; Vercel reuses warm instances. First request after idle may be slower (measured in step 3) |
@@ -230,5 +230,5 @@ Legend: ⬜ not started · 🔨 in progress · 👀 built, waiting for your chec
 | 11 | User view: Attendance list + remove my data | ✅ | `/attendance` (summary, sorted list, Sample tags, toggle, 30 s refresh) + `/attendance/remove` (face scan → "This is you" → delete). Tested with a fake camera: row, attendance and thumbnail gone; same face → "No data found". You: try both. **Change (17 Dec):** check-in only, Thailand time (`supabase/migrations/002_checkin_only_bangkok.sql`); migration run, sample history rebuilt. You: tested ✓ |
 | 12 | Owner view: Dashboard | ✅ | `/owner`: summary tiles, today's table with photos (initials for samples), click a person → 7-day history (phone only for owner), 7-day stacked chart with tooltips + table view (weekends never count as absent), departments, 30 s refresh. Owner only: Remove employee, Remove all registered people. Checked as demo viewer: no delete buttons. You: sign in as owner, see yourself with photo, remove yourself. You: tested ✓ |
 | 13 | Owner view: AI assistant | ✅ | `backend/assistant/` (6 read-only tools computing every number in Python; Groq loop, max 4 tool rounds, backup model; limits 5/min, 20/day per demo viewer, 300/day total), `POST /api/owner/assistant`, `/owner/assistant` chat with chips and 🔧 Tools used. 31 tests (tools on a fixed snapshot, loop with a fake model, route). `scripts/eval_assistant.py`: **10/10** on `gpt-oss-120b` (17 Dec). Groq free tier = 10 requests/min for that model: short waits are retried, then the backup model answers. You: ask your own questions. You: tested ✓ |
-| 14 | Privacy, cleanup schedule, hardening | 👀 | `/privacy` (linked from the consent box and a site footer); Vercel schedule `daily-cleanup` 03:00 Thailand time → `/api/cron/cleanup` (401 without `CRON_SECRET`); `MAX_EMPLOYEES` cap (from step 7); CSP + security headers on the site (tested on a production build: camera, MediaPipe, Supabase sign-in, dashboard all fine), API headers + `no-store` on private data, API docs hidden in production; `/liveness-test` removed; git history scanned: no secrets |
-| 15 | Production launch + README | ⬜ | |
+| 14 | Privacy, cleanup schedule, hardening | ✅ | `/privacy` (linked from the consent box and a site footer); Vercel schedule `daily-cleanup` 03:00 Thailand time → `/api/cron/cleanup` (401 without `CRON_SECRET`); `MAX_EMPLOYEES` cap (from step 7); CSP + security headers on the site (tested on a production build: camera, MediaPipe, Supabase sign-in, dashboard all fine), API headers + `no-store` on private data, API docs hidden in production; `/liveness-test` removed; git history scanned: no secrets. You: checked ✓ |
+| 15 | Production launch + README | 👀 | Domain https://facelogaidemo.k-era.dev added to the website project (Cloudflare CNAME needed). 0 real test users left to wipe. Warm scan 0.94 s server time (target < 3 s). README with screenshots, how it works, eval 10/10, limits, privacy, run and deploy. Home page: build-step notes removed, try-it hint. Person history says Absent for past days. You: full test on the domain from phone + laptop |

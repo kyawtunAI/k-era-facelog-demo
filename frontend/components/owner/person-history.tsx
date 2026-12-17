@@ -173,7 +173,15 @@ export function PersonHistory({
                         Weekend
                       </span>
                     ) : (
-                      <StatusPill status={d.status} />
+                      <StatusPill
+                        status={d.status}
+                        label={
+                          d.status === "not_arrived" &&
+                          d.date !== data.days[data.days.length - 1].date
+                            ? "Absent"
+                            : undefined
+                        }
+                      />
                     )}
                   </span>
                 </li>

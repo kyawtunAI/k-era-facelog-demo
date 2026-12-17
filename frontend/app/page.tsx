@@ -8,34 +8,27 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-// Pages from steps after this one show a "coming soon" note.
-const BUILT_UP_TO = 13;
-
 const pages = [
   {
     href: "/register",
     title: "Register",
     description: "Liveness video (blink + head turn), then fill in your info.",
-    step: 9,
   },
   {
     href: "/scan",
     title: "Scan",
     description: "Scan your face to check in.",
-    step: 10,
   },
   {
     href: "/attendance",
     title: "Attendance",
     description: "Today's attendance list. Remove your face data any time.",
-    step: 11,
   },
   {
     href: "/owner",
     title: "Owner view",
     description:
       "Dashboard and AI assistant (sign in, or try as a demo viewer).",
-    step: 12,
   },
 ];
 
@@ -49,6 +42,11 @@ export default function Home() {
           Face-recognition attendance with a liveness check. Register once, scan
           to check in, and see yourself on the attendance list.
         </p>
+        <p className="text-sm text-muted-foreground">
+          Try it in two minutes: register, scan, find yourself on the attendance
+          list, then remove your data. For the dashboard and AI assistant, open
+          the owner view and press <b>Try owner view</b> (no account needed).
+        </p>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -58,11 +56,6 @@ export default function Home() {
               <CardHeader>
                 <CardTitle>{p.title}</CardTitle>
                 <CardDescription>{p.description}</CardDescription>
-                {p.step > BUILT_UP_TO && (
-                  <p className="pt-2 text-xs text-muted-foreground">
-                    Coming in step {p.step}
-                  </p>
-                )}
               </CardHeader>
             </Card>
           </Link>

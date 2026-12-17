@@ -38,9 +38,12 @@ export const STATUS_ORDER: Record<Status, number> = {
 
 export function StatusPill({
   status,
+  label,
   className,
 }: {
   status: Status;
+  /** Override the text, e.g. "Absent" for a past day with no check-in. */
+  label?: string;
   className?: string;
 }) {
   const s = STATUS[status];
@@ -53,7 +56,7 @@ export function StatusPill({
       )}
     >
       <span aria-hidden>{s.icon}</span>
-      {s.label}
+      {label ?? s.label}
     </span>
   );
 }

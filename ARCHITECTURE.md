@@ -30,7 +30,7 @@ The demo has **one company** and two views.
 ## 2. System overview
 
 ```
-                          https://k-era-facelog.vercel.app
+                          https://facelogaidemo.k-era.dev
 ┌─────────────────────────── Browser (Next.js on Vercel) ────────────────────────────┐
 │  USER VIEW (public)                       OWNER VIEW (signed in)                   │
 │  /             home: Register · Scan ·    /owner/login   email+password or         │
